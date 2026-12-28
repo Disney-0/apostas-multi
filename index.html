@@ -408,11 +408,13 @@ const MODN={gemini:"Gemini",gemini2:"Gemini 2.5",groq:"Groq Qwen",groq2:"Groq Ll
 let lidas=[];
 function stat(t,cls){const e=$("#foto-st");if(e){e.textContent=t;e.className="st "+(cls||"")}}
 function isoData(v){const dt=String(v||"");if(/^\d{4}-\d{2}-\d{2}$/.test(dt))return dt;const m=dt.match(/(\d{2})[.\/](\d{2})[.\/](\d{4})/);return m?m[3]+"-"+m[2]+"-"+m[1]:""}
-function normAp(r){const casa=CASAS.includes(r.casa)?r.casa:(CASAS[0]||r.casa||"");const cap=false;const n=v=>{const x=typeof v==="number"?v:num(v);return x==null||isNaN(x)||x<=0?null:x};
-  return{casa,nome:String(r.nome||"").trim(),odd:n(r.odd),stake:n(r.stake),date:isoData(r.data||r.date),res:["GR","RD","RE","Anulada","PD"].includes(r.res)?r.res:"PD",bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:"Grátis",_f:r._f,_via:r._via}}
+const _nz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+function pick(list,v){const n=_nz(v);if(!n)return "";return list.find(x=>_nz(x)===n)||list.find(x=>{const m=_nz(x);return m&&(n.includes(m)||m.includes(n))})||""}
+function normAp(r){const casa=pick(CASAS,r.casa)||(CASAS[0]||r.casa||"");const mod=pick(MODAL,r.mod);const cap=false;const n=v=>{const x=typeof v==="number"?v:num(v);return x==null||isNaN(x)||x<=0?null:x};
+  return{casa,mod,nome:String(r.nome||"").trim(),odd:n(r.odd),stake:n(r.stake),date:isoData(r.data||r.date),res:["GR","RD","RE","Anulada","PD"].includes(r.res)?r.res:"PD",bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:"Grátis",_f:r._f,_via:r._via}}
 function faltas(a){const f=[];if(!a.nome)f.push("nome");if(a.odd==null)f.push("odd");if(a.stake==null)f.push("valor");return f}
 function fillForm(a){
-  $("#b-casa").value=a.casa;if(a.nome)$("#b-nome").value=a.nome;if(a.odd!=null)$("#b-odd").value=String(a.odd);if(a.stake!=null)$("#b-stake").value=String(a.stake);
+  $("#b-casa").value=a.casa;if(a.mod&&$("#b-mod"))$("#b-mod").value=a.mod;if(a.nome)$("#b-nome").value=a.nome;if(a.odd!=null)$("#b-odd").value=String(a.odd);if(a.stake!=null)$("#b-stake").value=String(a.stake);
   if(a.date)$("#b-date").value=a.date;if(a.bonus)$("#b-bonus").value="1";
   document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===a.res));$("#cash").style.display="none";
   if(a.tipo==="LIV"){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=a.live;$("#b-grupo").value=vipAtivo($("#b-date").value)&&a.casa!=="Cap"?"VIP":"Grátis"}}
@@ -429,7 +431,7 @@ async function lerFotos(files){
       for(const m of MODS){
         cur=pre+"a ler com "+MODN[m]+"…"+(log.length?" (antes falhou: "+log.join(", ")+")":"");stat(cur);
         try{
-          const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg",prov:m}});
+          const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg",prov:m,casas:CASAS,modal:MODAL}});
           if(error)throw error;
           if(r&&r.apostas&&r.apostas.length){r.apostas.forEach(a=>all.push(normAp({...a,_f:i+1,_via:m})));ok=true;break}
           const msg=String((r&&r.error)||"vazio");if(/indispon/.test(msg))continue;
@@ -452,7 +454,8 @@ function revisao(arr,fails,seg){
   <div class="f"><input class="rv-nome" value="${esc(a.nome)}" placeholder="Jogo / aposta"></div>
   <div class="two"><div class="f"><label>Odd</label><input class="rv-odd" inputmode="decimal" value="${esc(a.odd??"")}"></div><div class="f"><label>Valor (€)</label><input class="rv-stake" inputmode="decimal" value="${esc(a.stake??"")}"></div></div>
   <div class="two"><div class="f"><label>Data</label><input class="rv-date" type="date" value="${esc(a.date||today())}"></div><div class="f"><label>Resultado</label><select class="rv-res">${opt(["PD","GR","RD","RE","Anulada"],a.res,x=>RESN[x]||x)}</select></div></div>
-  <div class="two"><div class="f"><label>Casa</label><select class="rv-casa">${opt(CASAS,a.casa)}</select></div><div class="f"><label>Secção</label><select class="rv-tipo">${opt(Object.keys(SEC),a.tipo,k=>SEC[k])}</select></div></div>
+  <div class="two"><div class="f"><label>Casa</label><select class="rv-casa">${opt(CASAS,a.casa)}</select></div><div class="f"><label>Modalidade</label><select class="rv-mod">${opt(MODAL,a.mod||modOf(a))}</select></div></div>
+  <div class="two"><div class="f"><label>Secção</label><select class="rv-tipo">${opt(Object.keys(SEC),a.tipo,k=>SEC[k])}</select></div><div class="f"></div></div>
   <div class="two" style="display:${anyLv()?"grid":"none"}"><div class="f"><label>Live / Pré</label><select class="rv-live">${opt(["Live","Pré"],a.live)}</select></div><div class="f"><label>Grupo</label><select class="rv-grupo">${opt(["VIP","Grátis"],a.grupo)}</select></div></div>
   <input type="hidden" class="rv-bonus" value="${a.bonus?1:0}"></div>`}).join("")}</div>
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn main" data-act="saveall">Guardar selecionadas</button></div>`)}
@@ -461,7 +464,7 @@ async function saveAll(){
   for(const [i,r] of rows.entries()){
     if(!r.querySelector(".rv-on").checked)continue;
     const q=c=>r.querySelector(c).value;
-    const o={tipo:q(".rv-tipo"),casa:q(".rv-casa"),nome:q(".rv-nome").trim(),mod:modOf({nome:q(".rv-nome"),tipo:q(".rv-tipo")}),odd:num(q(".rv-odd")),stake:num(q(".rv-stake")),date:q(".rv-date")||today(),bonus:q(".rv-bonus")==="1",res:q(".rv-res")};
+    const o={tipo:q(".rv-tipo"),casa:q(".rv-casa"),nome:q(".rv-nome").trim(),mod:q(".rv-mod")||modOf({nome:q(".rv-nome"),tipo:q(".rv-tipo")}),odd:num(q(".rv-odd")),stake:num(q(".rv-stake")),date:q(".rv-date")||today(),bonus:q(".rv-bonus")==="1",res:q(".rv-res")};
     if(!o.nome||o.odd==null||o.stake==null){bad++;r.classList.add("bad");continue}
     if(lv(o.tipo)){o.live=q(".rv-live");o.grupo=q(".rv-grupo");if(o.grupo==="VIP"&&!vipAtivo(o.date))o.grupo="Grátis"}
     try{await db.doc("bets/b"+base.toString(36)+i).set(o);n++}catch(e){bad++}
