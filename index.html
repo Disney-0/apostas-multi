@@ -614,7 +614,7 @@ async function start(){
 (async()=>{
   render();
   const {data}=await sb.auth.getSession();
-  if(data.session)start();else loginView();
+  if(data.session){const {error:ue}=await sb.auth.getUser();if(ue){await sb.auth.signOut();loginView("A sessão expirou. Entra outra vez.")}else start()}else loginView();
 })();
 </script>
 </body>
