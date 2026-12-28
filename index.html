@@ -410,10 +410,13 @@ function stat(t,cls){const e=$("#foto-st");if(e){e.textContent=t;e.className="st
 function isoData(v){const dt=String(v||"");if(/^\d{4}-\d{2}-\d{2}$/.test(dt))return dt;const m=dt.match(/(\d{2})[.\/](\d{2})[.\/](\d{4})/);return m?m[3]+"-"+m[2]+"-"+m[1]:""}
 const _nz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 function pick(list,v){const n=_nz(v);if(!n)return "";return list.find(x=>_nz(x)===n)||list.find(x=>{const m=_nz(x);return m&&(n.includes(m)||m.includes(n))})||""}
-function normAp(r){const casa=pick(CASAS,r.casa)||(CASAS[0]||r.casa||"");const mod=pick(MODAL,r.mod);const cap=false;const n=v=>{const x=typeof v==="number"?v:num(v);return x==null||isNaN(x)||x<=0?null:x};
-  return{casa,mod,nome:String(r.nome||"").trim(),odd:n(r.odd),stake:n(r.stake),date:isoData(r.data||r.date),res:["GR","RD","RE","Anulada","PD"].includes(r.res)?r.res:"PD",bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:"Grátis",_f:r._f,_via:r._via}}
+let curL=null;
+function exs(){return((settings.perfil||{}).ex)||[]}
+function normAp(r){const lida=String(r.casa_lida||r.casa||"").trim().slice(0,60),aspeto=String(r.aspeto||"").trim().slice(0,80);const ae=lida&&exs().find(e=>e.l&&_nz(e.l)===_nz(lida)&&CASAS.includes(e.c));const casa=(ae&&ae.c)||pick(CASAS,r.casa)||pick(CASAS,lida)||(CASAS[0]||r.casa||"");const mod=pick(MODAL,r.mod);const cap=false;const n=v=>{const x=typeof v==="number"?v:num(v);return x==null||isNaN(x)||x<=0?null:x};
+  return{casa,mod,nome:String(r.nome||"").trim(),odd:n(r.odd),stake:n(r.stake),date:isoData(r.data||r.date),res:["GR","RD","RE","Anulada","PD"].includes(r.res)?r.res:"PD",bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:"Grátis",lida,aspeto,_f:r._f,_via:r._via}}
 function faltas(a){const f=[];if(!a.nome)f.push("nome");if(a.odd==null)f.push("odd");if(a.stake==null)f.push("valor");return f}
 function fillForm(a){
+  curL={l:a.lida,a:a.aspeto};
   $("#b-casa").value=a.casa;if(a.mod&&$("#b-mod"))$("#b-mod").value=a.mod;if(a.nome)$("#b-nome").value=a.nome;if(a.odd!=null)$("#b-odd").value=String(a.odd);if(a.stake!=null)$("#b-stake").value=String(a.stake);
   if(a.date)$("#b-date").value=a.date;if(a.bonus)$("#b-bonus").value="1";
   document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===a.res));$("#cash").style.display="none";
@@ -431,7 +434,7 @@ async function lerFotos(files){
       for(const m of MODS){
         cur=pre+"a ler com "+MODN[m]+"…"+(log.length?" (antes falhou: "+log.join(", ")+")":"");stat(cur);
         try{
-          const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg",prov:m,casas:CASAS,modal:MODAL}});
+          const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg",prov:m,casas:CASAS,modal:MODAL,hints:exs().slice(-25).map(e=>({l:e.l,a:e.a,c:e.c}))}});
           if(error)throw error;
           if(r&&r.apostas&&r.apostas.length){r.apostas.forEach(a=>all.push(normAp({...a,_f:i+1,_via:m})));ok=true;break}
           const msg=String((r&&r.error)||"vazio");if(/indispon/.test(msg))continue;
@@ -460,18 +463,21 @@ function revisao(arr,fails,seg){
   <input type="hidden" class="rv-bonus" value="${a.bonus?1:0}"></div>`}).join("")}</div>
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn main" data-act="saveall">Guardar selecionadas</button></div>`)}
 async function saveAll(){
-  const rows=[...document.querySelectorAll("#rv-list .rv")];let n=0,bad=0;const base=Date.now();
+  const rows=[...document.querySelectorAll("#rv-list .rv")];let n=0,bad=0;const lrn=[];const base=Date.now();
   for(const [i,r] of rows.entries()){
     if(!r.querySelector(".rv-on").checked)continue;
     const q=c=>r.querySelector(c).value;
     const o={tipo:q(".rv-tipo"),casa:q(".rv-casa"),nome:q(".rv-nome").trim(),mod:q(".rv-mod")||modOf({nome:q(".rv-nome"),tipo:q(".rv-tipo")}),odd:num(q(".rv-odd")),stake:num(q(".rv-stake")),date:q(".rv-date")||today(),bonus:q(".rv-bonus")==="1",res:q(".rv-res")};
     if(!o.nome||o.odd==null||o.stake==null){bad++;r.classList.add("bad");continue}
     if(lv(o.tipo)){o.live=q(".rv-live");o.grupo=q(".rv-grupo");if(o.grupo==="VIP"&&!vipAtivo(o.date))o.grupo="Grátis"}
-    try{await db.doc("bets/b"+base.toString(36)+i).set(o);n++}catch(e){bad++}
+    try{await db.doc("bets/b"+base.toString(36)+i).set(o);n++;const L=lidas[Number(r.dataset.i)];if(L)lrn.push({l:L.lida,a:L.aspeto,c:o.casa})}catch(e){bad++}
   }
+  if(lrn.length)aprende(lrn);
   if(bad){toast(n+" guardadas, "+bad+" com falta de dados");return}
   close();toast(n+" apostas guardadas")}
+async function aprende(list){const ex=[...exs()];let ch=false;for(const x of list){if(!x||!x.c||(!x.l&&!x.a))continue;const i=ex.findIndex(e=>x.l?_nz(e.l)===_nz(x.l):(!e.l&&_nz(e.a)===_nz(x.a)));if(i>=0){if(ex[i].c===x.c)continue;ex.splice(i,1)}ex.push({l:x.l||"",a:x.a||"",c:x.c});ch=true}if(!ch)return;try{await db.doc("settings/main").set({...settings,perfil:{...(settings.perfil||{}),ex:ex.slice(-40)}})}catch(e){}}
 function betSheet(b){
+  curL=null;
   const novo=!b.id;b={tipo:filtro!=="TODAS"?filtro:"MIN",casa:CASAS[0]||"",res:"PD",bonus:false,date:today(),live:"Live",grupo:vipAtivo(today())?"VIP":"Grátis",...b};
   open(`<h3>${novo?"Nova aposta":"Editar aposta"}</h3>
   ${novo?`<div class="f"><label for="foto">Ler talão por foto</label><input id="foto" type="file" accept="image/*" multiple><div id="foto-st" class="st"></div></div>`:""}
@@ -490,7 +496,7 @@ async function saveBet(id){
   if(o.res==="Cashout")o.cashout=num($("#b-cash").value)||0;
   if(lv(o.tipo)){o.live=$("#b-live").value;o.grupo=$("#b-grupo").value;if(o.grupo==="VIP"&&!vipAtivo(o.date)){o.grupo="Grátis";toast("VIP não estava ativo nessa data: ficou Grátis")}}
   if(!o.nome||o.odd==null||o.stake==null){toast("Falta o nome, a odd ou o valor");return}
-  try{await db.doc("bets/"+(id||"b"+Date.now().toString(36))).set(o);close();toast("Guardado")}catch(e){toast("Não guardou: tenta outra vez")}}
+  try{await db.doc("bets/"+(id||"b"+Date.now().toString(36))).set(o);if(curL){aprende([{l:curL.l,a:curL.a,c:o.casa}]);curL=null}close();toast("Guardado")}catch(e){toast("Não guardou: tenta outra vez")}}
 function movSheet(m){
   const novo=!m.id;m={tipo:"MIN",mov:"Depósito",casa:CASAS[0]||"",date:today(),...m};
   open(`<h3>${novo?"Novo movimento":"Editar movimento"}</h3>
@@ -632,7 +638,7 @@ async function guardarPerfil(){pfSync();pfMsg("");
   if(PF.sec==="all"&&PF.usa===null){pfMsg("Diz se segues grupos de dicas (Sim ou Não).");return}
   const gr=PF.usa?PF.grupos.filter(g=>g.nome.trim()).map(g=>({id:g.id,nome:g.nome.trim(),vip:!!g.vip,livepre:!!g.livepre})):[];
   const modal=PF.modal.length?PF.modal:["Futebol"];
-  try{await db.doc("settings/main").set({...settings,perfil:{feito:true,nome:(PF.nome||"").trim().slice(0,40),casas:PF.casas,grupos:gr,modal}});$("#onb").remove();PF=null;toast("Guardado")}catch(e){pfMsg("Não guardou: "+((e&&e.message)||"erro")+". Tenta sair e entrar outra vez.")}}
+  try{await db.doc("settings/main").set({...settings,perfil:{feito:true,ex:exs(),nome:(PF.nome||"").trim().slice(0,40),casas:PF.casas,grupos:gr,modal}});$("#onb").remove();PF=null;toast("Guardado")}catch(e){pfMsg("Não guardou: "+((e&&e.message)||"erro")+". Tenta sair e entrar outra vez.")}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-pf]");if(!t||!$("#onb")||!PF)return;e.preventDefault();pfSync();const a=t.dataset.pf,v=t.dataset.v;
   const tog=(L,x)=>{const i=L.indexOf(x);i>=0?L.splice(i,1):L.push(x)};
   if(a==="casa")tog(PF.casas,v);else if(a==="mod")tog(PF.modal,v);
