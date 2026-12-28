@@ -260,10 +260,25 @@ html{color-scheme:dark}
 select{color-scheme:dark}
 select option,select optgroup{background:#1E1A44;color:#F1EFFF}
 select option:checked,select option:hover{background:#6F5CE0;color:#fff}
+.pm{margin-left:auto;position:relative;z-index:30}
+.pbtn{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:4px 4px 4px 16px;color:var(--ink);cursor:pointer;min-height:0;font:inherit}
+.pbtn[aria-expanded="true"]{border-color:#A78BFA;background:rgba(167,139,250,.14)}
+.pt{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;text-align:right}.pt b{font-size:13px;font-weight:700}.pt small{font-size:11px;color:var(--mute);font-weight:500}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7DE3F4,#A78BFA);color:#14112E;font-weight:800;font-size:15px;display:grid;place-items:center;flex:none}
+.pdrop{position:absolute;right:0;top:calc(100% + 8px);width:272px;background:#1B1740;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.pdrop[hidden]{display:none}
+.pi{display:flex;gap:12px;align-items:center;width:100%;padding:10px;border:0;background:none;border-radius:12px;color:var(--ink);text-align:left;cursor:pointer;min-height:0;font:inherit}
+.pi:hover,.pi:focus-visible{background:rgba(255,255,255,.07)}
+.pi .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.pi b{display:block;font-size:14px;font-weight:700}.pi small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
 </style>
 <div class="wrap">
 <header>
-  <div class="top"><h1>Apostas</h1><span class="mut" id="status">A carregar…</span><span style="margin-left:auto;display:flex;gap:14px;font-size:13px"><a href="#" onclick="definicoes();return false">Definições</a><a href="#" onclick="sair();return false">Sair</a></span></div>
+  <div class="top"><h1>Apostas</h1><span class="mut" id="status">A carregar…</span><div class="pm"><button type="button" id="pbtn" class="pbtn" aria-haspopup="menu" aria-expanded="false" onclick="pmenu()"><span class="pt"><b id="pn">Conta</b><small id="pp">Conta Premium</small></span><span class="av" id="pav">C</span></button>
+<div id="pdrop" class="pdrop" role="menu" hidden>
+<button type="button" class="pi" role="menuitem" onclick="pmenu(false);definicoes()"><span class="ic" style="background:rgba(167,139,250,.2);color:#C4B5FD"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span><b>Definições</b><small>Editar o teu perfil</small></span></button>
+<button type="button" class="pi" role="menuitem" onclick="pmenu(false);sair()"><span class="ic" style="background:rgba(255,122,162,.18);color:#FF9DBA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span><span><b>Terminar sessão</b><small>Sair da tua conta</small></span></button>
+</div></div></div>
 </header>
 <main id="view"></main>
 </div>
@@ -373,7 +388,7 @@ function vDinheiro(){
     h+=`<div class="row" data-act="editmov" data-id="${m.id}" role="button" tabindex="0"><div class="n">${esc(m.mov)} · ${esc(SEC[m.tipo]||"")}</div><div class="v"><span style="font-weight:800" class="${dep?"":"pos"}">${dep?"−":"+"}${eur(m.valor)}</span></div><div class="m">${dfmt(m.date)} · ${esc(m.casa)}${m.nota?" · "+esc(m.nota):""}</div></div>`}
   return h+`</div>`}
 function render(){
-  applyPerfil();const v=$("#view");
+  applyPerfil();pinfo();const v=$("#view");
   if(!db){v.innerHTML=`<div class="empty card">Abre esta página no Claude, com a tua conta, para guardar e ver as apostas.</div>`;return}
   if(!ready.b||!ready.m){v.innerHTML=`<div class="empty card">A carregar as apostas…</div>`;return}
   $("#status").textContent=bets.length+" apostas";
@@ -546,6 +561,14 @@ function sub(fn){listeners.push(fn);if(!ch){ch=sb.channel("docs-all").on("postgr
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)listeners.forEach(f=>f())});
 
 
+
+/* ---------- menu do perfil ---------- */
+let UE="";
+function pmenu(f){const d=$("#pdrop"),b=$("#pbtn");if(!d)return;const o=f===undefined?d.hidden:f;d.hidden=!o;b.setAttribute("aria-expanded",String(o))}
+document.addEventListener("click",e=>{if(!e.target.closest(".pm"))pmenu(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")pmenu(false)});
+function pinfo(){const n0=(((settings.perfil||{}).nome)||"").trim()||(UE?UE.split("@")[0]:"");const nm=n0?n0.charAt(0).toUpperCase()+n0.slice(1):"Conta";
+  if($("#pn")){$("#pn").textContent=nm;$("#pav").textContent=nm.charAt(0).toUpperCase();$("#pp").textContent="Conta "+(settings.plano==="gratis"?"Grátis":"Premium")}}
 /* ---------- perfil: casas, grupos, modalidades ---------- */
 function gc(t){return((settings.perfil||{}).grupos||[]).find(g=>g.id===t)||null}
 function lv(t){const g=gc(t);return !!(g&&(g.vip||g.livepre))}
@@ -560,15 +583,16 @@ let PF=null;
 const novoG=()=>({id:"G"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:"",vip:false,livepre:false});
 function onboarding(){if($("#onb"))return;PF=null;perfilUI(true)}
 function definicoes(){PF=null;perfilUI(false)}
-function pfSync(){const o=$("#onb");if(!o||!PF)return;o.querySelectorAll(".pf-g").forEach((r,i)=>{const g=PF.grupos[i];if(!g)return;g.nome=r.querySelector(".pf-gn").value;g.vip=r.querySelector(".pf-gv").checked;g.livepre=r.querySelector(".pf-gl").checked})}
+function pfSync(){const o=$("#onb");if(!o||!PF)return;const nn=$("#pf-nome");if(nn)PF.nome=nn.value;o.querySelectorAll(".pf-g").forEach((r,i)=>{const g=PF.grupos[i];if(!g)return;g.nome=r.querySelector(".pf-gn").value;g.vip=r.querySelector(".pf-gv").checked;g.livepre=r.querySelector(".pf-gl").checked})}
 function perfilUI(first){
-  if(!PF){const p=settings.perfil||{};PF={first,casas:[...(p.casas||[])],grupos:(p.grupos||[]).map(g=>({...g})),modal:[...(p.modal||[])],usa:first?null:(p.grupos||[]).length>0}}
+  if(!PF){const p=settings.perfil||{};PF={first,nome:p.nome||"",casas:[...(p.casas||[])],grupos:(p.grupos||[]).map(g=>({...g})),modal:[...(p.modal||[])],usa:first?null:(p.grupos||[]).length>0}}
   let o=$("#onb");const keep=o?o.scrollTop:0;
   if(!o){document.body.insertAdjacentHTML("beforeend",`<div id="onb" style="position:fixed;inset:0;background:var(--bg);z-index:98;overflow:auto;padding:20px"></div>`);o=$("#onb")}
   const chip=(a,v,on)=>`<button type="button" class="chip" data-pf="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
   const cs=[...CASAS_SUG,...PF.casas.filter(c=>!CASAS_SUG.includes(c))],ms=[...MOD_SUG,...PF.modal.filter(c=>!MOD_SUG.includes(c))];
   o.innerHTML=`<div style="max-width:520px;margin:0 auto;display:grid;gap:18px">
   <h2 style="margin:0">${PF.first?"Vamos configurar a tua conta":"Definições"}</h2>${PF.first?`<div class="mut">Responde a isto uma vez. Podes mudar tudo depois em Definições.</div>`:""}
+  <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">O teu nome</h3><div class="f"><input id="pf-nome" maxlength="40" placeholder="Como queres aparecer (opcional)" value="${esc(PF.nome)}"></div></section>
   <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Casas de apostas que usas</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${cs.map(c=>chip("casa",c,PF.casas.includes(c))).join("")}</div>
    <div class="two"><div class="f"><input id="pf-cn" placeholder="Outra casa"></div><button type="button" class="btn" data-pf="casa+">Adicionar</button></div></section>
   <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Segues grupos de dicas (Telegram, etc.)?</h3><div class="chips"><button type="button" class="chip" data-pf="usa" data-v="1" aria-pressed="${PF.usa===true}">Sim</button><button type="button" class="chip" data-pf="usa" data-v="0" aria-pressed="${PF.usa===false}">Não</button></div>
@@ -583,7 +607,7 @@ async function guardarPerfil(){pfSync();pfMsg("");
   if(PF.usa===null){pfMsg("Diz se segues grupos de dicas (Sim ou Não).");return}
   const gr=PF.usa?PF.grupos.filter(g=>g.nome.trim()).map(g=>({id:g.id,nome:g.nome.trim(),vip:!!g.vip,livepre:!!g.livepre})):[];
   const modal=PF.modal.length?PF.modal:["Futebol"];
-  try{await db.doc("settings/main").set({...settings,perfil:{feito:true,casas:PF.casas,grupos:gr,modal}});$("#onb").remove();PF=null;toast("Guardado")}catch(e){pfMsg("Não guardou: "+((e&&e.message)||"erro")+". Tenta sair e entrar outra vez.")}}
+  try{await db.doc("settings/main").set({...settings,perfil:{feito:true,nome:(PF.nome||"").trim().slice(0,40),casas:PF.casas,grupos:gr,modal}});$("#onb").remove();PF=null;toast("Guardado")}catch(e){pfMsg("Não guardou: "+((e&&e.message)||"erro")+". Tenta sair e entrar outra vez.")}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-pf]");if(!t||!$("#onb")||!PF)return;e.preventDefault();pfSync();const a=t.dataset.pf,v=t.dataset.v;
   const tog=(L,x)=>{const i=L.indexOf(x);i>=0?L.splice(i,1):L.push(x)};
   if(a==="casa")tog(PF.casas,v);else if(a==="mod")tog(PF.modal,v);
@@ -610,7 +634,7 @@ function loginView(msg,mode){
 sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")loginView("","new")});
 function sair(){if(confirm("Terminar sessão?"))sb.auth.signOut().then(()=>location.reload())}
 async function start(){
-  db=mkDb();
+  db=mkDb();sb.auth.getSession().then(r=>{UE=(r.data.session&&r.data.session.user.email)||"";pinfo()});
   const timer=setTimeout(()=>{if(!ready.b||!ready.m)$("#view").innerHTML=`<div class="empty card">Não consegui ligar à base de dados. Recarrega a página.</div>`},10000);
   db.collection("bets").onSnapshot(s=>{bets=s.docs.map(d=>({id:d.id,...d.data()}));ready.b=true;clearTimeout(timer);render()});
   db.collection("movs").onSnapshot(s=>{movs=s.docs.map(d=>({id:d.id,...d.data()}));ready.m=true;render()});
