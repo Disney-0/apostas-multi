@@ -576,11 +576,15 @@ function pinfo(){const n0=UN||(((settings.perfil||{}).nome)||"").trim()||(UE?UE.
 
 /* ---------- sugestoes ---------- */
 async function sugestoes(){
-  open(`<h3>Sugestões</h3><div class="mut">Esta é a versão de teste. Diz-me o que gostavas de ver, o que está confuso ou o que não funciona.</div><div class="f"><label for="sg-t">A tua sugestão</label><textarea id="sg-t" maxlength="2000" placeholder="Escreve aqui…" style="width:100%;min-height:130px;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:var(--ink);border-radius:12px;padding:12px;font:inherit;resize:vertical"></textarea></div><div id="sg-m" style="min-height:1.2em;color:var(--r)"></div><div class="actions"><button class="btn" data-act="close">Fechar</button><button class="btn main" id="sg-b" onclick="enviarSug()">Enviar</button></div><h3 style="margin-top:18px">As tuas sugestões</h3><div id="sg-l" class="mut">A carregar…</div>`);
+  open(`<h3>Sugestões</h3><div class="mut">Esta é a versão de teste. Diz-me o que gostavas de ver, o que está confuso ou o que não funciona.</div><div class="f"><label for="sg-t">A tua sugestão</label><textarea id="sg-t" maxlength="2000" placeholder="Escreve aqui…" style="width:100%;min-height:130px;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:var(--ink);border-radius:12px;padding:12px;font:inherit;resize:vertical"></textarea></div><div id="sg-m" style="min-height:1.2em;color:var(--r)"></div><div class="actions"><button class="btn" data-act="close">Fechar</button><button class="btn main" id="sg-b" onclick="enviarSug()">Enviar</button></div><h3 id="sg-h" style="margin-top:18px">As tuas sugestões</h3><div id="sg-l" class="mut">A carregar…</div>`);
   listarSug()}
-async function listarSug(){const l=$("#sg-l");if(!l)return;const {data,error}=await sb.from("sugestoes").select("texto,created_at").order("created_at",{ascending:false}).limit(20);
+async function listarSug(){const l=$("#sg-l");if(!l)return;
+  let adm=false;try{const r=await sb.from("admins").select("user_id").maybeSingle();adm=!!(r.data&&r.data.user_id)}catch(e){}
+  const h=$("#sg-h");if(h)h.textContent=adm?"Sugestões de todos":"As tuas sugestões";
+  const {data,error}=await sb.from("sugestoes").select("id,texto,created_at,nome,email,lida").order("created_at",{ascending:false}).limit(adm?100:20);
   if(error){l.textContent="Não consegui carregar.";return}
-  l.innerHTML=data.length?data.map(x=>`<div class="card" style="margin-bottom:8px"><div class="mut" style="font-size:12px">${new Date(x.created_at).toLocaleDateString("pt-PT")}</div><div>${esc(x.texto)}</div></div>`).join(""):"Ainda não deixaste nenhuma."}
+  l.innerHTML=data.length?data.map(x=>`<div class="card" style="margin-bottom:8px${adm&&!x.lida?";border-color:var(--cy,#7DE3F4)":""}"><div class="mut" style="font-size:12px">${adm?esc((x.nome||"?")+" · "+(x.email||""))+" · ":""}${new Date(x.created_at).toLocaleDateString("pt-PT")}</div><div>${esc(x.texto)}</div>${adm?`<button class="btn" style="margin-top:8px;padding:6px 12px" onclick="sugLida('${x.id}',${!x.lida})">${x.lida?"Marcar como não lida":"Marcar como lida"}</button>`:""}</div>`).join(""):(adm?"Ainda não há sugestões.":"Ainda não deixaste nenhuma.")}
+async function sugLida(id,v){await sb.from("sugestoes").update({lida:v}).eq("id",id);listarSug()}
 async function enviarSug(){const t=($("#sg-t").value||"").trim(),m=$("#sg-m");m.style.color="var(--r)";if(t.length<3){m.textContent="Escreve a tua sugestão.";return}
   const b=$("#sg-b");b.disabled=true;const {error}=await sb.from("sugestoes").insert({texto:t,nome:$("#pn").textContent});b.disabled=false;
   if(error){m.textContent="Não enviou: "+error.message;return}
