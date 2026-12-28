@@ -275,10 +275,7 @@ select option:checked,select option:hover{background:#6F5CE0;color:#fff}
 <div class="wrap">
 <header>
   <div class="top"><h1>Apostas</h1><span class="mut" id="status">A carregar…</span><div class="pm"><button type="button" id="pbtn" class="pbtn" aria-haspopup="menu" aria-expanded="false" onclick="pmenu()"><span class="pt"><b id="pn">Conta</b><small id="pp">Conta Premium</small></span><span class="av" id="pav">C</span></button>
-<div id="pdrop" class="pdrop" role="menu" hidden>
-<button type="button" class="pi" role="menuitem" onclick="pmenu(false);definicoes()"><span class="ic" style="background:rgba(167,139,250,.2);color:#C4B5FD"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span><b>Definições</b><small>Editar o teu perfil</small></span></button>
-<button type="button" class="pi" role="menuitem" onclick="pmenu(false);sair()"><span class="ic" style="background:rgba(255,122,162,.18);color:#FF9DBA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span><span><b>Terminar sessão</b><small>Sair da tua conta</small></span></button>
-</div></div></div>
+<div id="pdrop" class="pdrop" role="menu" hidden></div></div></div>
 </header>
 <main id="view"></main>
 </div>
@@ -563,12 +560,31 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)listeners.
 
 
 /* ---------- menu do perfil ---------- */
-let UE="";
+let UE="",UN="";
 function pmenu(f){const d=$("#pdrop"),b=$("#pbtn");if(!d)return;const o=f===undefined?d.hidden:f;d.hidden=!o;b.setAttribute("aria-expanded",String(o))}
 document.addEventListener("click",e=>{if(!e.target.closest(".pm"))pmenu(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")pmenu(false)});
-function pinfo(){const n0=(((settings.perfil||{}).nome)||"").trim()||(UE?UE.split("@")[0]:"");const nm=n0?n0.charAt(0).toUpperCase()+n0.slice(1):"Conta";
+
+const PMENU=[["Casas de apostas","Adicionar ou retirar casas","M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6","rgba(125,227,244,.18)","#7DE3F4","abrirPerfil('casas')"],
+["Grupos de Telegram","Os teus grupos de dicas","M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z","rgba(167,139,250,.2)","#C4B5FD","abrirPerfil('grupos')"],
+["Modalidades","Desportos em que apostas","M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5l3.7 2.7-1.4 4.3H9.7l-1.4-4.3z","rgba(134,239,172,.16)","#86EFAC","abrirPerfil('mod')"],
+["Sugestões","Deixa uma ideia ou problema","M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z","rgba(255,184,77,.16)","#FFB84D","sugestoes()"],
+["Terminar sessão","Sair da tua conta","M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9","rgba(255,122,162,.18)","#FF9DBA","sair()"]];
+$("#pdrop").innerHTML=PMENU.map(m=>`<button type="button" class="pi" role="menuitem" onclick="pmenu(false);${m[5]}"><span class="ic" style="background:${m[3]};color:${m[4]}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${m[2]}"/></svg></span><span><b>${m[0]}</b><small>${m[1]}</small></span></button>`).join("");
+function pinfo(){const n0=UN||(((settings.perfil||{}).nome)||"").trim()||(UE?UE.split("@")[0]:"");const nm=n0?n0.charAt(0).toUpperCase()+n0.slice(1):"Conta";
   if($("#pn")){$("#pn").textContent=nm;$("#pav").textContent=nm.charAt(0).toUpperCase();$("#pp").textContent="Conta "+(settings.plano==="gratis"?"Grátis":"Premium")}}
+
+/* ---------- sugestoes ---------- */
+async function sugestoes(){
+  open(`<h3>Sugestões</h3><div class="mut">Esta é a versão de teste. Diz-me o que gostavas de ver, o que está confuso ou o que não funciona.</div><div class="f"><label for="sg-t">A tua sugestão</label><textarea id="sg-t" maxlength="2000" placeholder="Escreve aqui…" style="width:100%;min-height:130px;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:var(--ink);border-radius:12px;padding:12px;font:inherit;resize:vertical"></textarea></div><div id="sg-m" style="min-height:1.2em;color:var(--r)"></div><div class="actions"><button class="btn" data-act="close">Fechar</button><button class="btn main" id="sg-b" onclick="enviarSug()">Enviar</button></div><h3 style="margin-top:18px">As tuas sugestões</h3><div id="sg-l" class="mut">A carregar…</div>`);
+  listarSug()}
+async function listarSug(){const l=$("#sg-l");if(!l)return;const {data,error}=await sb.from("sugestoes").select("texto,created_at").order("created_at",{ascending:false}).limit(20);
+  if(error){l.textContent="Não consegui carregar.";return}
+  l.innerHTML=data.length?data.map(x=>`<div class="card" style="margin-bottom:8px"><div class="mut" style="font-size:12px">${new Date(x.created_at).toLocaleDateString("pt-PT")}</div><div>${esc(x.texto)}</div></div>`).join(""):"Ainda não deixaste nenhuma."}
+async function enviarSug(){const t=($("#sg-t").value||"").trim(),m=$("#sg-m");m.style.color="var(--r)";if(t.length<3){m.textContent="Escreve a tua sugestão.";return}
+  const b=$("#sg-b");b.disabled=true;const {error}=await sb.from("sugestoes").insert({texto:t,nome:$("#pn").textContent});b.disabled=false;
+  if(error){m.textContent="Não enviou: "+error.message;return}
+  $("#sg-t").value="";m.style.color="var(--g)";m.textContent="Enviado. Obrigado!";listarSug()}
 /* ---------- perfil: casas, grupos, modalidades ---------- */
 function gc(t){return((settings.perfil||{}).grupos||[]).find(g=>g.id===t)||null}
 function lv(t){const g=gc(t);return !!(g&&(g.vip||g.livepre))}
@@ -582,29 +598,31 @@ const CASAS_SUG=["Betclic","Placard","Bwin","Betano","Solverde","Moosh","ESC Onl
 let PF=null;
 const novoG=()=>({id:"G"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:"",vip:false,livepre:false});
 function onboarding(){if($("#onb"))return;PF=null;perfilUI(true)}
-function definicoes(){PF=null;perfilUI(false)}
+function definicoes(){abrirPerfil("all")}
+function abrirPerfil(sec){PF=null;perfilUI(false,sec)}
 function pfSync(){const o=$("#onb");if(!o||!PF)return;const nn=$("#pf-nome");if(nn)PF.nome=nn.value;o.querySelectorAll(".pf-g").forEach((r,i)=>{const g=PF.grupos[i];if(!g)return;g.nome=r.querySelector(".pf-gn").value;g.vip=r.querySelector(".pf-gv").checked;g.livepre=r.querySelector(".pf-gl").checked})}
-function perfilUI(first){
-  if(!PF){const p=settings.perfil||{};PF={first,nome:p.nome||"",casas:[...(p.casas||[])],grupos:(p.grupos||[]).map(g=>({...g})),modal:[...(p.modal||[])],usa:first?null:(p.grupos||[]).length>0}}
+function perfilUI(first,sec){
+  if(!PF){const p=settings.perfil||{};PF={first,sec:sec||"all",nome:p.nome||UN||"",casas:[...(p.casas||[])],grupos:(p.grupos||[]).map(g=>({...g})),modal:[...(p.modal||[])],usa:first?null:(p.grupos||[]).length>0}}
+  PF.sec=PF.sec||"all";if(PF.sec==="grupos"&&PF.usa===null)PF.usa=true;if(PF.sec==="grupos"){PF.usa=true;if(!PF.grupos.length)PF.grupos.push(novoG())}
+  const SH=k=>PF.sec==="all"||PF.sec===k;
   let o=$("#onb");const keep=o?o.scrollTop:0;
   if(!o){document.body.insertAdjacentHTML("beforeend",`<div id="onb" style="position:fixed;inset:0;background:var(--bg);z-index:98;overflow:auto;padding:20px"></div>`);o=$("#onb")}
   const chip=(a,v,on)=>`<button type="button" class="chip" data-pf="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
   const cs=[...CASAS_SUG,...PF.casas.filter(c=>!CASAS_SUG.includes(c))],ms=[...MOD_SUG,...PF.modal.filter(c=>!MOD_SUG.includes(c))];
   o.innerHTML=`<div style="max-width:520px;margin:0 auto;display:grid;gap:18px">
-  <h2 style="margin:0">${PF.first?"Vamos configurar a tua conta":"Definições"}</h2>${PF.first?`<div class="mut">Responde a isto uma vez. Podes mudar tudo depois em Definições.</div>`:""}
-  <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">O teu nome</h3><div class="f"><input id="pf-nome" maxlength="40" placeholder="Como queres aparecer (opcional)" value="${esc(PF.nome)}"></div></section>
-  <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Casas de apostas que usas</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${cs.map(c=>chip("casa",c,PF.casas.includes(c))).join("")}</div>
-   <div class="two"><div class="f"><input id="pf-cn" placeholder="Outra casa"></div><button type="button" class="btn" data-pf="casa+">Adicionar</button></div></section>
-  <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Segues grupos de dicas (Telegram, etc.)?</h3><div class="chips"><button type="button" class="chip" data-pf="usa" data-v="1" aria-pressed="${PF.usa===true}">Sim</button><button type="button" class="chip" data-pf="usa" data-v="0" aria-pressed="${PF.usa===false}">Não</button></div>
-   ${PF.usa?PF.grupos.map((g,i)=>`<div class="pf-g card" style="display:grid;gap:8px"><div class="f"><label>Nome do grupo</label><input class="pf-gn" value="${esc(g.nome)}" placeholder="Ex.: Dicas do João"></div><label style="display:flex;gap:8px;align-items:center"><input class="pf-gv" type="checkbox"${g.vip?" checked":""}> Tem plano VIP pago</label><label style="display:flex;gap:8px;align-items:center"><input class="pf-gl" type="checkbox"${g.livepre?" checked":""}> Separa apostas Live e Pré-jogo</label><button type="button" class="btn" data-pf="g-" data-v="${i}">Remover grupo</button></div>`).join("")+`<button type="button" class="btn" data-pf="g+">Adicionar grupo</button>`:""}</section>
-  <section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Modalidades em que apostas</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${ms.map(c=>chip("mod",c,PF.modal.includes(c))).join("")}</div>
-   <div class="two"><div class="f"><input id="pf-mn" placeholder="Outra modalidade"></div><button type="button" class="btn" data-pf="mod+">Adicionar</button></div></section>
+  <h2 style="margin:0">${PF.first?"Vamos configurar a tua conta":({casas:"Casas de apostas",grupos:"Grupos de Telegram",mod:"Modalidades",all:"Definições"})[PF.sec]}</h2>${PF.first?`<div class="mut">Responde a isto uma vez. Podes mudar tudo depois em Definições.</div>`:""}
+  ${SH("casas")?`<section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Casas de apostas que usas</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${cs.map(c=>chip("casa",c,PF.casas.includes(c))).join("")}</div>
+   <div class="two"><div class="f"><input id="pf-cn" placeholder="Outra casa"></div><button type="button" class="btn" data-pf="casa+">Adicionar</button></div></section>`:""}
+  ${SH("grupos")?`<section class="card" style="display:grid;gap:10px"><h3 style="margin:0">${PF.sec==="grupos"?"Os teus grupos de dicas (Telegram, etc.)":"Segues grupos de dicas (Telegram, etc.)?"}</h3>${PF.sec==="grupos"?"":`<div class="chips"><button type="button" class="chip" data-pf="usa" data-v="1" aria-pressed="${PF.usa===true}">Sim</button><button type="button" class="chip" data-pf="usa" data-v="0" aria-pressed="${PF.usa===false}">Não</button></div>`}
+   ${PF.usa?PF.grupos.map((g,i)=>`<div class="pf-g card" style="display:grid;gap:8px"><div class="f"><label>Nome do grupo</label><input class="pf-gn" value="${esc(g.nome)}" placeholder="Ex.: Dicas do João"></div><label style="display:flex;gap:8px;align-items:center"><input class="pf-gv" type="checkbox"${g.vip?" checked":""}> Tem plano VIP pago</label><label style="display:flex;gap:8px;align-items:center"><input class="pf-gl" type="checkbox"${g.livepre?" checked":""}> Separa apostas Live e Pré-jogo</label><button type="button" class="btn" data-pf="g-" data-v="${i}">Remover grupo</button></div>`).join("")+`<button type="button" class="btn" data-pf="g+">Adicionar grupo</button>`:""}</section>`:""}
+  ${SH("mod")?`<section class="card" style="display:grid;gap:10px"><h3 style="margin:0">Modalidades em que apostas</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${ms.map(c=>chip("mod",c,PF.modal.includes(c))).join("")}</div>
+   <div class="two"><div class="f"><input id="pf-mn" placeholder="Outra modalidade"></div><button type="button" class="btn" data-pf="mod+">Adicionar</button></div></section>`:""}
   <div id="pf-msg" style="color:var(--r);min-height:1.2em;font-weight:600"></div><div class="actions">${PF.first?`<button type="button" class="btn" onclick="sair()">Sair</button>`:`<button type="button" class="btn" data-pf="cancel">Cancelar</button>`}<button type="button" class="btn main" data-pf="save">Guardar</button></div></div>`;
   o.scrollTop=keep}
 const pfMsg=t=>{const m=$("#pf-msg");if(m){m.textContent=t;m.scrollIntoView({block:"center"})}else toast(t)};
 async function guardarPerfil(){pfSync();pfMsg("");
-  if(!PF.casas.length){pfMsg("Escolhe pelo menos uma casa de apostas.");return}
-  if(PF.usa===null){pfMsg("Diz se segues grupos de dicas (Sim ou Não).");return}
+  if((PF.sec==="all"||PF.sec==="casas")&&!PF.casas.length){pfMsg("Escolhe pelo menos uma casa de apostas.");return}
+  if(PF.sec==="all"&&PF.usa===null){pfMsg("Diz se segues grupos de dicas (Sim ou Não).");return}
   const gr=PF.usa?PF.grupos.filter(g=>g.nome.trim()).map(g=>({id:g.id,nome:g.nome.trim(),vip:!!g.vip,livepre:!!g.livepre})):[];
   const modal=PF.modal.length?PF.modal:["Futebol"];
   try{await db.doc("settings/main").set({...settings,perfil:{feito:true,nome:(PF.nome||"").trim().slice(0,40),casas:PF.casas,grupos:gr,modal}});$("#onb").remove();PF=null;toast("Guardado")}catch(e){pfMsg("Não guardou: "+((e&&e.message)||"erro")+". Tenta sair e entrar outra vez.")}}
@@ -618,23 +636,23 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-pf]");if(!
   else if(a==="g-"){const g=PF.grupos[+v];const n=g?[...bets,...movs].filter(x=>x.tipo===g.id).length:0;if(n&&!confirm("Este grupo tem "+n+" registos. Continuam nos teus dados. Remover mesmo?"))return;PF.grupos.splice(+v,1)}
   else if(a==="cancel"){$("#onb").remove();PF=null;return}
   else if(a==="save"){guardarPerfil();return}
-  perfilUI(PF.first)});
+  perfilUI(PF.first,PF.sec)});
 function loginView(msg,mode){
   mode=mode||"in";const old=$("#login");if(old)old.remove();
   const t={in:"Entrar",up:"Criar conta",rec:"Recuperar password",new:"Nova password"}[mode];
   const pw=mode!=="rec";
-  document.body.insertAdjacentHTML("beforeend",`<div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:99;display:grid;place-items:center;padding:20px"><form id="lf" class="card" style="width:100%;max-width:340px;display:grid;gap:12px"><h2 style="margin:0">Apostas</h2><div class="mut">${t}</div>${mode==="new"?"":`<div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>`}${pw?`<div class="f"><label for="pw">Password${mode==="in"?"":" (mín. 8 caracteres)"}</label><input id="pw" type="password" minlength="${mode==="in"?1:8}" autocomplete="${mode==="in"?"current-password":"new-password"}" required></div>`:""}<div id="lmsg" style="color:var(--r);min-height:1.2em">${msg||""}</div><button class="btn" type="submit">${t}</button>${mode==="in"?`<a href="#" id="l-up">Criar conta</a><a href="#" id="l-rec">Esqueci-me da password</a>`:mode==="new"?"":`<a href="#" id="l-in">Voltar a entrar</a>`}</form></div>`);
+  document.body.insertAdjacentHTML("beforeend",`<div id="login" style="position:fixed;inset:0;background:var(--bg);z-index:99;display:grid;place-items:center;padding:20px"><form id="lf" class="card" style="width:100%;max-width:340px;display:grid;gap:12px"><h2 style="margin:0">Apostas</h2><div class="mut">${t}</div>${mode==="up"?`<div class="f"><label for="nm">O teu nome</label><input id="nm" maxlength="40" autocomplete="name" required></div>`:""}${mode==="new"?"":`<div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>`}${pw?`<div class="f"><label for="pw">Password${mode==="in"?"":" (mín. 8 caracteres)"}</label><input id="pw" type="password" minlength="${mode==="in"?1:8}" autocomplete="${mode==="in"?"current-password":"new-password"}" required></div>`:""}<div id="lmsg" style="color:var(--r);min-height:1.2em">${msg||""}</div><button class="btn" type="submit">${t}</button>${mode==="in"?`<a href="#" id="l-up">Criar conta</a><a href="#" id="l-rec">Esqueci-me da password</a>`:mode==="new"?"":`<a href="#" id="l-in">Voltar a entrar</a>`}</form></div>`);
   const go=(id,m)=>{const el=$(id);if(el)el.addEventListener("click",e=>{e.preventDefault();loginView("",m)})};go("#l-up","up");go("#l-rec","rec");go("#l-in","in");
   $("#lf").addEventListener("submit",async e=>{e.preventDefault();const m=$("#lmsg");m.style.color="var(--r)";const em=$("#em")?$("#em").value.trim():"",pwv=$("#pw")?$("#pw").value:"";
     if(mode==="in"){const {error}=await sb.auth.signInWithPassword({email:em,password:pwv});if(error){m.textContent="Email ou password errados";return}$("#login").remove();start()}
-    else if(mode==="up"){const {data,error}=await sb.auth.signUp({email:em,password:pwv});if(error){m.textContent=error.message;return}if(data.session){$("#login").remove();start()}else{m.style.color="var(--g)";m.textContent="Conta criada. Confirma o email e entra."}}
+    else if(mode==="up"){const nmv=($("#nm").value||"").trim();if(!nmv){m.textContent="Diz-nos o teu nome.";return}const {data,error}=await sb.auth.signUp({email:em,password:pwv,options:{data:{nome:nmv}}});if(error){m.textContent=error.message;return}if(data.session){$("#login").remove();start()}else{m.style.color="var(--g)";m.textContent="Conta criada. Confirma o email e entra."}}
     else if(mode==="rec"){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});m.style.color=error?"var(--r)":"var(--g)";m.textContent=error?error.message:"Enviámos um email com o link."}
     else{const {error}=await sb.auth.updateUser({password:pwv});if(error){m.textContent=error.message;return}$("#login").remove();start()}
   })}
 sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")loginView("","new")});
 function sair(){if(confirm("Terminar sessão?"))sb.auth.signOut().then(()=>location.reload())}
 async function start(){
-  db=mkDb();sb.auth.getSession().then(r=>{UE=(r.data.session&&r.data.session.user.email)||"";pinfo()});
+  db=mkDb();sb.auth.getSession().then(r=>{const u=r.data.session&&r.data.session.user;UE=(u&&u.email)||"";UN=((u&&u.user_metadata&&u.user_metadata.nome)||"").trim();pinfo()});
   const timer=setTimeout(()=>{if(!ready.b||!ready.m)$("#view").innerHTML=`<div class="empty card">Não consegui ligar à base de dados. Recarrega a página.</div>`},10000);
   db.collection("bets").onSnapshot(s=>{bets=s.docs.map(d=>({id:d.id,...d.data()}));ready.b=true;clearTimeout(timer);render()});
   db.collection("movs").onSnapshot(s=>{movs=s.docs.map(d=>({id:d.id,...d.data()}));ready.m=true;render()});
