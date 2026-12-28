@@ -645,7 +645,7 @@ function loginView(msg,mode){
   const go=(id,m)=>{const el=$(id);if(el)el.addEventListener("click",e=>{e.preventDefault();loginView("",m)})};go("#l-up","up");go("#l-rec","rec");go("#l-in","in");
   $("#lf").addEventListener("submit",async e=>{e.preventDefault();const m=$("#lmsg");m.style.color="var(--r)";const em=$("#em")?$("#em").value.trim():"",pwv=$("#pw")?$("#pw").value:"";
     if(mode==="in"){const {error}=await sb.auth.signInWithPassword({email:em,password:pwv});if(error){m.textContent="Email ou password errados";return}$("#login").remove();start()}
-    else if(mode==="up"){const nmv=($("#nm").value||"").trim();if(!nmv){m.textContent="Diz-nos o teu nome.";return}const {data,error}=await sb.auth.signUp({email:em,password:pwv,options:{data:{nome:nmv}}});if(error){m.textContent=error.message;return}if(data.session){$("#login").remove();start()}else{m.style.color="var(--g)";m.textContent="Conta criada. Confirma o email e entra."}}
+    else if(mode==="up"){const nmv=($("#nm").value||"").trim();if(!nmv){m.textContent="Diz-nos o teu nome.";return}const {data,error}=await sb.auth.signUp({email:em,password:pwv,options:{data:{nome:nmv,display_name:nmv}}});if(error){m.textContent=error.message;return}if(data.session){$("#login").remove();start()}else{m.style.color="var(--g)";m.textContent="Conta criada. Confirma o email e entra."}}
     else if(mode==="rec"){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});m.style.color=error?"var(--r)":"var(--g)";m.textContent=error?error.message:"Enviámos um email com o link."}
     else{const {error}=await sb.auth.updateUser({password:pwv});if(error){m.textContent=error.message;return}$("#login").remove();start()}
   })}
