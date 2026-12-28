@@ -360,7 +360,7 @@ function vApostas(){
   if(!l.length)return h+`<div class="empty card">Sem apostas aqui. Toca em “+ Aposta”.</div>`;
   h+=`<div class="list">`;
   for(const b of l){const p=prof(b),r=b.res;
-    h+=`<div class="row" data-act="edit" data-id="${b.id}" role="button" tabindex="0"><div class="n">${esc(b.nome||"Sem nome")}</div><div class="v"><span class="pill p-${esc(r)}">${esc(r)}</span><span class="${cls(p)}" style="font-weight:800">${p==null?"":eurS(p)}</span></div><div class="m">${dfmt(b.date)} · ${esc(b.casa)} · odd ${String(b.odd??"").replace(".",",")} · ${eur(b.stake)}${b.bonus?" · bónus":""} · ${modOf(b)} · ${SEC[b.tipo]||""}${b.grupo?" · "+esc(b.live)+" "+esc(b.grupo):""}</div>
+    h+=`<div class="row" data-act="edit" data-id="${b.id}" role="button" tabindex="0"><div class="n">${esc(b.nome||"Sem nome")}</div><div class="v"><span class="pill p-${esc(r)}">${esc(r)}</span><span class="${cls(p)}" style="font-weight:800">${p==null?"":eurS(p)}</span></div><div class="m">${dfmt(b.date)} · ${esc(b.casa)} · odd ${String(b.odd??"").replace(".",",")} · ${eur(b.stake)}${(+b.odd&&+b.stake)?" → total "+eur(b.odd*b.stake):""}${b.bonus?" · bónus":""} · ${modOf(b)} · ${SEC[b.tipo]||""}${b.grupo?" · "+esc(b.live)+" "+esc(b.grupo):""}</div>
     ${r==="PD"?`<div class="quick"><button data-act="res" data-id="${b.id}" data-r="GR" style="background:var(--gfill);color:var(--onfill)">GR</button><button data-act="res" data-id="${b.id}" data-r="RD" style="background:var(--rfill);color:var(--onfill)">RD</button><button data-act="res" data-id="${b.id}" data-r="RE" style="background:var(--well)">RE</button></div>`:""}</div>`}
   return h+`</div>`}
 function vDinheiro(){
