@@ -368,8 +368,9 @@ function calDesenha(){
   <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn main" data-act="cal-ok"${cal.a?"":" disabled"}>Aplicar</button></div>`)}
 
 /* ---------- novidades ---------- */
-const NOV="2026-12-30";let sReady=false;
-const NOVS=[["Evolução do lucro","Um gráfico novo no Resumo. Escolhe 30 dias, 3 ou 6 meses, tudo, ou as datas que quiseres."],
+const NOV="2026-12-30b";let sReady=false;
+const NOVS=[["Cashouts e pendentes","A leitura por foto passa a reconhecer cashouts (com o valor recebido) e apostas ainda por decidir."],
+["Evolução do lucro","Um gráfico novo no Resumo. Escolhe 30 dias, 3 ou 6 meses, tudo, ou as datas que quiseres."],
 ["Ver apostas por período","Na aba Apostas, toca em “Escolher datas” e marca o primeiro e o último dia."],
 ["Freebets","O campo “Bónus” passou a chamar-se “Freebets”."],
 ["Leitura de talões","Ao juntar a foto, a modalidade é reconhecida, e a app aprende com as tuas correções de que casa é cada talão."]];
@@ -518,13 +519,15 @@ function pick(list,v){const n=_nz(v);if(!n)return "";return list.find(x=>_nz(x)=
 let curL=null;
 function exs(){return((settings.perfil||{}).ex)||[]}
 function normAp(r){const lida=String(r.casa_lida||r.casa||"").trim().slice(0,60),aspeto=String(r.aspeto||"").trim().slice(0,80);const ae=lida&&exs().find(e=>e.l&&_nz(e.l)===_nz(lida)&&CASAS.includes(e.c));const casa=(ae&&ae.c)||pick(CASAS,r.casa)||pick(CASAS,lida)||(CASAS[0]||r.casa||"");const mod=pick(MODAL,r.mod);const cap=false;const n=v=>{const x=typeof v==="number"?v:num(v);return x==null||isNaN(x)||x<=0?null:x};
-  return{casa,mod,nome:String(r.nome||"").trim(),odd:n(r.odd),stake:n(r.stake),date:isoData(r.data||r.date),res:["GR","RD","RE","Anulada","PD"].includes(r.res)?r.res:"PD",bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:"Grátis",lida,aspeto,_f:r._f,_via:r._via}}
-function faltas(a){const f=[];if(!a.nome)f.push("nome");if(a.odd==null)f.push("odd");if(a.stake==null)f.push("valor");return f}
+  const res=["GR","RD","RE","Anulada","PD","Cashout"].includes(r.res)?r.res:"PD",stake=n(r.stake),cashout=res==="Cashout"?n(r.cashout):null,ret=n(r.retorno);
+  let odd=n(r.odd);if(odd==null&&ret&&stake&&!r.bonus&&(res==="PD"||res==="GR")&&ret>stake)odd=Math.round(ret/stake*100)/100;
+  return{casa,mod,nome:String(r.nome||"").trim(),odd,stake,cashout,date:isoData(r.data||r.date),res,bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:"Grátis",lida,aspeto,_f:r._f,_via:r._via}}
+function faltas(a){const f=[];if(!a.nome)f.push("nome");if(a.odd==null)f.push("odd");if(a.stake==null)f.push("valor");if(a.res==="Cashout"&&a.cashout==null)f.push("valor do cashout");return f}
 function fillForm(a){
   curL={l:a.lida,a:a.aspeto};
   $("#b-casa").value=a.casa;if(a.mod&&$("#b-mod"))$("#b-mod").value=a.mod;if(a.nome)$("#b-nome").value=a.nome;if(a.odd!=null)$("#b-odd").value=String(a.odd);if(a.stake!=null)$("#b-stake").value=String(a.stake);
   if(a.date)$("#b-date").value=a.date;if(a.bonus)$("#b-bonus").value="1";
-  document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===a.res));$("#cash").style.display="none";
+  document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===a.res));$("#cash").style.display=a.res==="Cashout"?"flex":"none";$("#b-cash").value=a.cashout!=null?String(a.cashout):"";
   if(a.tipo==="LIV"){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=a.live;$("#b-grupo").value=vipAtivo($("#b-date").value)&&a.casa!=="Cap"?"VIP":"Grátis"}}
 async function lerFotos(files){
   files=Array.from(files);const inp=$("#foto");if(inp)inp.disabled=true;
@@ -561,7 +564,8 @@ function revisao(arr,fails,seg){
   <label class="rvh"><input type="checkbox" class="rv-on"${on?" checked":""}> <b>${a.casa}</b>${a._f?" · foto "+a._f:""}${f.length?` <span class="miss">falta ${f.join(", ")}</span>`:""}${d?` <span class="miss">parece repetida</span>`:""}</label>
   <div class="f"><input class="rv-nome" value="${esc(a.nome)}" placeholder="Jogo / aposta"></div>
   <div class="two"><div class="f"><label>Odd</label><input class="rv-odd" inputmode="decimal" value="${esc(a.odd??"")}"></div><div class="f"><label>Valor (€)</label><input class="rv-stake" inputmode="decimal" value="${esc(a.stake??"")}"></div></div>
-  <div class="two"><div class="f"><label>Data</label><input class="rv-date" type="date" value="${esc(a.date||today())}"></div><div class="f"><label>Resultado</label><select class="rv-res">${opt(["PD","GR","RD","RE","Anulada"],a.res,x=>RESN[x]||x)}</select></div></div>
+  <div class="two"><div class="f"><label>Data</label><input class="rv-date" type="date" value="${esc(a.date||today())}"></div><div class="f"><label>Resultado</label><select class="rv-res">${opt(["PD","GR","RD","Cashout","RE","Anulada"],a.res,x=>RESN[x]||x)}</select></div></div>
+  <div class="f rv-cashf" style="display:${a.res==="Cashout"?"flex":"none"}"><label>Valor do cashout (€)</label><input class="rv-cash" inputmode="decimal" value="${esc(a.cashout??"")}"></div>
   <div class="two"><div class="f"><label>Casa</label><select class="rv-casa">${opt(CASAS,a.casa)}</select></div><div class="f"><label>Modalidade</label><select class="rv-mod">${opt(MODAL,a.mod||modOf(a))}</select></div></div>
   <div class="two"><div class="f"><label>Secção</label><select class="rv-tipo">${opt(Object.keys(SEC),a.tipo,k=>SEC[k])}</select></div><div class="f"></div></div>
   <div class="two" style="display:${anyLv()?"grid":"none"}"><div class="f"><label>Live / Pré</label><select class="rv-live">${opt(["Live","Pré"],a.live)}</select></div><div class="f"><label>Grupo</label><select class="rv-grupo">${opt(["VIP","Grátis"],a.grupo)}</select></div></div>
@@ -573,7 +577,8 @@ async function saveAll(){
     if(!r.querySelector(".rv-on").checked)continue;
     const q=c=>r.querySelector(c).value;
     const o={tipo:q(".rv-tipo"),casa:q(".rv-casa"),nome:q(".rv-nome").trim(),mod:q(".rv-mod")||modOf({nome:q(".rv-nome"),tipo:q(".rv-tipo")}),odd:num(q(".rv-odd")),stake:num(q(".rv-stake")),date:q(".rv-date")||today(),bonus:q(".rv-bonus")==="1",res:q(".rv-res")};
-    if(!o.nome||o.odd==null||o.stake==null){bad++;r.classList.add("bad");continue}
+    if(o.res==="Cashout")o.cashout=num(q(".rv-cash"));
+    if(!o.nome||o.odd==null||o.stake==null||(o.res==="Cashout"&&o.cashout==null)){bad++;r.classList.add("bad");continue}
     if(lv(o.tipo)){o.live=q(".rv-live");o.grupo=q(".rv-grupo");if(o.grupo==="VIP"&&!vipAtivo(o.date))o.grupo="Grátis"}
     try{await db.doc("bets/b"+base.toString(36)+i).set(o);n++;const L=lidas[Number(r.dataset.i)];if(L)lrn.push({l:L.lida,a:L.aspeto,c:o.casa})}catch(e){bad++}
   }
@@ -598,7 +603,7 @@ function betSheet(b){
 const num=s=>{const n=parseFloat(String(s).replace(",","."));return isNaN(n)?null:n};
 async function saveBet(id){
   const o={tipo:$("#b-tipo").value,mod:$("#b-mod")?$("#b-mod").value:undefined,casa:$("#b-casa").value,nome:$("#b-nome").value.trim(),odd:num($("#b-odd").value),stake:num($("#b-stake").value),date:$("#b-date").value||today(),bonus:$("#b-bonus").value==="1",res:document.querySelector("#b-res [aria-pressed=true]")?.dataset.r||"PD"};
-  if(o.res==="Cashout")o.cashout=num($("#b-cash").value)||0;
+  if(o.res==="Cashout"){o.cashout=num($("#b-cash").value);if(o.cashout==null){toast("Falta o valor do cashout");return}}
   if(lv(o.tipo)){o.live=$("#b-live").value;o.grupo=$("#b-grupo").value;if(o.grupo==="VIP"&&!vipAtivo(o.date)){o.grupo="Grátis";toast("VIP não estava ativo nessa data: ficou Grátis")}}
   if(!o.nome||o.odd==null||o.stake==null){toast("Falta o nome, a odd ou o valor");return}
   try{await db.doc("bets/"+(id||"b"+Date.now().toString(36))).set(o);if(curL){aprende([{l:curL.l,a:curL.a,c:o.casa}]);curL=null}close();toast("Guardado")}catch(e){toast("Não guardou: tenta outra vez")}}
@@ -656,7 +661,7 @@ document.addEventListener("click",async e=>{
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
+document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.classList.contains("rv-res")){e.target.closest(".rv").querySelector(".rv-cashf").style.display=e.target.value==="Cashout"?"flex":"none";return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>tab==="dinheiro"?movSheet({}):betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
