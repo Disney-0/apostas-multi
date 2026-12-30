@@ -275,10 +275,25 @@ select option:checked,select option:hover{background:#6F5CE0;color:#fff}
 .evo{min-width:0}.evo #evo{position:relative;min-width:0}.evo svg{display:block;max-width:100%;touch-action:pan-y}.evo svg text{fill:var(--mute);font-size:11px;font-family:var(--font);font-variant-numeric:tabular-nums}
 .evo .phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.evo h2{margin:0}
 .evo .tip{position:absolute;top:0;pointer-events:none;background:#14112E;border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;white-space:nowrap;font-size:12px}.evo .tip[hidden]{display:none}.evo .tip b{font-size:15px}
-.periodo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;max-width:420px}.periodo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);min-width:0}.evo .periodo{margin:0 0 12px}.periodo input{cursor:pointer;width:100%;min-width:0;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--ink);padding:0 10px;font-family:var(--font)}
 .rgrid>section.evo{grid-column:1/-1!important}
 @media (min-width:900px){.rgrid>section.evo{order:3}}
 @media (max-width:480px){.evo .chips{flex-wrap:nowrap;gap:6px;width:100%}.evo .chip{flex:1;justify-content:center;padding:0 4px;font-size:13px}}
+.perlinha{display:flex;gap:8px;margin:0 0 12px}
+.perbtn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--well);color:var(--ink);font:600 14px var(--font);cursor:pointer}
+.perbtn.on{border-color:transparent;color:var(--onfill);background:linear-gradient(120deg,#9BE7F5,#A78BFA)}
+.perx{min-width:44px;border-radius:99px;border:1px solid var(--line);background:var(--well);color:var(--ink);cursor:pointer}
+@media (max-width:480px){.perbtn{flex:1;justify-content:center}}
+.calatalhos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.calatalhos .chip{justify-content:center}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calnav .chip{min-width:44px;justify-content:center;font-size:20px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 0;margin-bottom:14px;text-align:center}
+.calg i{font-style:normal;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0}
+.calg button{position:relative;min-height:42px;border:0;background:transparent;color:var(--ink);font:500 15px var(--font);cursor:pointer;padding:0}
+.calg button.cg-hoje{font-weight:800;text-decoration:underline}
+.calg button.cg-meio{background:rgba(167,139,250,.24)}
+.calg button.cg-ponta{background:linear-gradient(120deg,#9BE7F5,#A78BFA);color:var(--onfill);border-radius:12px;font-weight:800}
+.calg u{position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:9px;background:currentColor;opacity:.7}
+.sheet .btn:disabled{opacity:.4}
+.novs{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.novs>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--well);border:1px solid var(--line)}.novs span{color:var(--mute);font-size:14px}
 </style>
 <div class="wrap">
 <header>
@@ -326,14 +341,46 @@ const sortD=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.id.localeCompare(a.
 const EVO=[["30","30 dias"],["90","3 meses"],["180","6 meses"],["tudo","Tudo"]];
 const dnum=d=>Date.parse(d+"T00:00:00Z")/864e5;
 const diso=n=>new Date(n*864e5).toISOString().slice(0,10);
-const dataOk=v=>!v?"":v>="2000"?v:null;
 function noPeriodo(d,a,b){if(a&&b&&a>b){const x=a;a=b;b=x}return(!a||(!!d&&d>=a))&&(!b||(!!d&&d<=b))}
-function marcaEvo(){document.querySelectorAll('[data-act="evo"]').forEach(c=>c.setAttribute("aria-pressed",String(!ede&&!eate&&evoP===c.dataset.k)))}
-function refreshLista(){
-  const v=$("#view"),t=document.createElement("div");t.innerHTML=vApostas();
-  v.querySelectorAll(":scope>.sumbar,:scope>.list,:scope>.empty").forEach(e=>e.remove());
-  t.querySelectorAll(":scope>.sumbar,:scope>.list,:scope>.empty").forEach(e=>v.appendChild(e));
-  const b=v.querySelector(".fbtn"),n=t.querySelector(".fbtn");if(b&&n)b.textContent=n.textContent}
+const ICAL='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4"/></svg>';
+const MES3=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const curta=d=>+d.slice(8)+" "+MES3[+d.slice(5,7)-1]+(d.slice(0,4)===today().slice(0,4)?"":" "+d.slice(0,4));
+const rotulo=(a,b)=>a===b?curta(a):curta(a)+" – "+curta(b);
+function perBtn(alvo,a,b){return`<button type="button" class="perbtn${a?" on":""}" data-act="cal" data-k="${alvo}">${ICAL}<span>${a?rotulo(a,b):"Escolher datas"}</span></button>`+(a?`<button type="button" class="perx" data-act="cal-x" data-k="${alvo}" aria-label="Limpar datas">✕</button>`:"")}
+let cal=null;
+function calAbre(alvo){const a=alvo==="evo"?ede:fde,b=alvo==="evo"?eate:fate;cal={alvo,a,b,m:ym(a||today())};calDesenha()}
+function calAplica(a,b){const alvo=cal.alvo;cal=null;close();if(alvo==="evo"){ede=a;eate=b}else{fde=a;fate=b;fmes=""}render()}
+function calMes(n){const[y,m]=cal.m.split("-").map(Number);cal.m=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);calDesenha()}
+function calDia(d){if(!cal.a||cal.b){cal.a=d;cal.b=""}else if(d<cal.a){cal.b=cal.a;cal.a=d}else cal.b=d;calDesenha()}
+function calAtalho(k){const h=today(),n=dnum(h),m=ym(h);let a,b=h;
+  if(k==="7")a=diso(n-6);else if(k==="mes")a=m+"-01";else if(k==="ant"){b=diso(dnum(m+"-01")-1);a=ym(b)+"-01"}else a=h.slice(0,4)+"-01-01";
+  calAplica(a,b)}
+function calDesenha(){
+  const[y,m]=cal.m.split("-").map(Number),n=new Date(Date.UTC(y,m,0)).getUTCDate(),ini=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7;
+  const com=new Set(bets.map(b=>b.date)),fim=cal.b||cal.a;
+  let g=["S","T","Q","Q","S","S","D"].map(x=>`<i>${x}</i>`).join("")+"<i></i>".repeat(ini);
+  for(let d=1;d<=n;d++){const k=cal.m+"-"+String(d).padStart(2,"0");const ponta=k===cal.a||k===fim,meio=cal.a&&k>cal.a&&k<fim;
+    g+=`<button type="button" data-act="cal-dia" data-k="${k}" class="${ponta?"cg-ponta":meio?"cg-meio":""}${k===today()?" cg-hoje":""}" aria-pressed="${!!(ponta||meio)}" aria-label="${dfmt(k)}">${d}${com.has(k)?"<u></u>":""}</button>`}
+  open(`<h3>Escolher período</h3><div class="mut">${!cal.a?"Toca no primeiro dia":!cal.b?"Início "+curta(cal.a)+". Toca no último dia":rotulo(cal.a,cal.b)}</div>
+  <div class="calatalhos">${[["7","Últimos 7 dias"],["mes","Este mês"],["ant","Mês passado"],["ano","Este ano"]].map(([k,t])=>`<button type="button" class="chip" data-act="cal-pre" data-k="${k}">${t}</button>`).join("")}</div>
+  <div class="calnav"><button type="button" class="chip" data-act="cal-nav" data-k="-1" aria-label="Mês anterior">‹</button><b>${mname(cal.m)}</b><button type="button" class="chip" data-act="cal-nav" data-k="1" aria-label="Mês seguinte">›</button></div>
+  <div class="calg">${g}</div>
+  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn main" data-act="cal-ok"${cal.a?"":" disabled"}>Aplicar</button></div>`)}
+
+/* ---------- novidades ---------- */
+const NOV="2026-12-30";let sReady=false;
+const NOVS=[["Evolução do lucro","Um gráfico novo no Resumo. Escolhe 30 dias, 3 ou 6 meses, tudo, ou as datas que quiseres."],
+["Ver apostas por período","Na aba Apostas, toca em “Escolher datas” e marca o primeiro e o último dia."],
+["Freebets","O campo “Bónus” passou a chamar-se “Freebets”."],
+["Leitura de talões","Ao juntar a foto, a modalidade é reconhecida, e a app aprende com as tuas correções de que casa é cada talão."]];
+const novKey=()=>"novidades:"+(UE||"");
+function novVisto(){try{return localStorage.getItem(novKey())===NOV}catch(e){return !!window.novMem}}
+function novMarca(){window.novMem=true;try{localStorage.setItem(novKey(),NOV)}catch(e){}}
+function novidades(forca){
+  if(!forca&&(novVisto()||!sReady||!settings.perfil||!ready.b||!ready.m||tab!=="resumo"||$("#onb")||$("#scrim").classList.contains("on")))return;
+  novMarca();
+  open(`<h3>Novidades na app</h3><div class="novs">${NOVS.map(([t,d])=>`<div><b>${t}</b><span>${d}</span></div>`).join("")}</div><div class="actions"><button class="btn main" data-act="close">Percebi</button></div>`)}
+
 function evoData(){
   const dias={};for(const b of bets){const p=prof(b);if(p!=null&&b.date)dias[b.date]=(dias[b.date]||0)+p}
   let ks=Object.keys(dias).sort();if(!ks.length)return[];
@@ -382,7 +429,7 @@ function vResumo(){
   <div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.gr}</b>Green</div><div class="rd lnkt" data-act="go" data-res="RD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.rd}</b>Red</div></div>
   <div class="mut">Taxa de acerto ${pct(P.taxa)}</div></section>
   <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>`;
-  h+=`<section class="card evo"><div class="phead"><h2>Evolução do lucro</h2><div class="chips" style="margin:0">`+EVO.map(([k,n])=>`<button class="chip" data-act="evo" data-k="${k}" aria-pressed="${!ede&&!eate&&evoP===k}">${n}</button>`).join("")+`</div></div><div class="periodo"><label>De<input type="date" id="ede" value="${ede}"></label><label>Até<input type="date" id="eate" value="${eate}"></label></div><div id="evo"></div></section>`;
+  h+=`<section class="card evo"><div class="phead"><h2>Evolução do lucro</h2><div class="chips" style="margin:0">`+EVO.map(([k,n])=>`<button class="chip" data-act="evo" data-k="${k}" aria-pressed="${!ede&&!eate&&evoP===k}">${n}</button>`).join("")+`</div></div><div class="perlinha">${perBtn("evo",ede,eate)}</div><div id="evo"></div></section>`;
   h+=`<section><h2>Por modalidade · ${isT?"total":esc(mname(per))}</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>Green</th><th>Red</th></tr></thead><tbody>`;
   for(const k of [...MODAL,"Ajustes"]){const bs=pb.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"${isT?"":` data-mes="${per}"`}><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
   h+=`</tbody></table></div></section>`;
@@ -419,7 +466,7 @@ function vApostas(){
   const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(fmod==="TODAS"||modOf(b)===fmod)&&(fcasa==="TODAS"||b.casa===fcasa)&&(!fmes||ym(b.date)===fmes)&&noPeriodo(b.date,fde,fate)&&(fres==="TODAS"||(fres==="OUT"?!["GR","RD","PD"].includes(b.res):b.res===fres))&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(fsort==="lucro"?(x,y)=>(prof(y)||0)-(prof(x)||0):fsort==="odd"?(x,y)=>(+y.odd||0)-(+x.odd||0):sortD);
   let h=`<input class="search" id="q" placeholder="Procurar aposta ou casa" value="${esc(busca)}"><!--F1--><div class="chips">`+["TODAS",...MODAL].map(k=>`<button class="chip" data-act="fmod" data-k="${k}" aria-pressed="${fmod===k}">${k==="TODAS"?"Todas as modalidades":k}</button>`).join("")+`</div><div class="chips">`+["TODAS",...Object.keys(SEC)].map(k=>`<button class="chip" data-act="filtro" data-k="${k}" aria-pressed="${filtro===k}">${k==="TODAS"?"Todas":SEC[k]}</button>`).join("")+`</div>`;
   const RES=[["TODAS","Todos os resultados"],["GR","Green"],["RD","Red"],["PD","Por decidir"],["OUT","Outras"]];
-  h+=`<div class="periodo"><label>De<input type="date" id="fde" value="${fde}"></label><label>Até<input type="date" id="fate" value="${fate}"></label></div>`;
+  h+=`<div class="perlinha">${perBtn("lista",fde,fate)}</div>`;
   h+=`<div class="chips">`+RES.map(([k,n])=>`<button class="chip" data-act="fres" data-k="${k}" aria-pressed="${fres===k}">${n}</button>`).join("")+`</div><div class="chips">`+["TODAS",...CASAS].map(k=>`<button class="chip" data-act="fcasa" data-k="${k}" aria-pressed="${fcasa===k}">${k==="TODAS"?"Todas as casas":k}</button>`).join("")+`</div><div class="chips"><select id="fmes" class="chip" aria-label="Mês"><option value="">Todos os meses</option>${months().map(k=>`<option value="${k}"${fmes===k?" selected":""}>${mname(k)}</option>`).join("")}</select>`+[["data","Mais recentes"],["lucro","Maior lucro"],["odd","Maior odd"]].map(([k,n])=>`<button class="chip" data-act="fsort" data-k="${k}" aria-pressed="${fsort===k}">${n}</button>`).join("")+`</div>`;
   const act=filtro!=="TODAS"||fmod!=="TODAS"||fres!=="TODAS"||fcasa!=="TODAS"||fmes||fde||fate||q;
   const S=agg(l,[]);
@@ -448,7 +495,7 @@ function render(){
   $("#status").textContent=bets.length+" apostas";
   const keep=document.activeElement&&document.activeElement.id==="q";
   document.body.dataset.tab=tab;v.innerHTML=tab==="resumo"?vResumo():tab==="apostas"?vApostas():tab==="mods"?vMods():tab==="vip"?vVip():vDinheiro();
-  drawEvo();
+  drawEvo();setTimeout(novidades,0);
   if(keep){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   $("#fab").style.display="flex";
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===tab))}
@@ -584,6 +631,12 @@ document.addEventListener("click",async e=>{
   else if(a==="fmod"){fmod=t.dataset.k;render()}
   else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
   else if(a==="lper"){lper=t.dataset.k;render()}
+  else if(a==="cal")calAbre(t.dataset.k);
+  else if(a==="cal-x"){if(t.dataset.k==="evo"){ede="";eate=""}else{fde="";fate=""}render()}
+  else if(a==="cal-nav")calMes(+t.dataset.k);
+  else if(a==="cal-dia")calDia(t.dataset.k);
+  else if(a==="cal-pre")calAtalho(t.dataset.k);
+  else if(a==="cal-ok"){if(cal&&cal.a)calAplica(cal.a,cal.b||cal.a)}
   else if(a==="evo"){evoP=t.dataset.k;ede="";eate="";render()}
   else if(a==="ftog"){fopen=!fopen;render()}
   else if(a==="fres"){fres=t.dataset.k;render()}
@@ -602,9 +655,8 @@ document.addEventListener("click",async e=>{
   else if(a==="savevip")saveVip();
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
-document.addEventListener("click",e=>{const i=e.target.closest('input[type="date"]');if(i&&i.showPicker&&matchMedia("(pointer:fine)").matches){try{i.showPicker()}catch(x){}}});
-addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.id==="fde"||e.target.id==="fate"){const v=dataOk(e.target.value);if(v===null)return;if(e.target.id==="fde")fde=v;else fate=v;fmes="";refreshLista();return}if(e.target.id==="ede"||e.target.id==="eate"){const v=dataOk(e.target.value);if(v===null)return;if(e.target.id==="ede")ede=v;else eate=v;marcaEvo();drawEvo();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
+document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>tab==="dinheiro"?movSheet({}):betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
@@ -638,6 +690,7 @@ const PMENU=[["Casas de apostas","Adicionar ou retirar casas","M3 21h18M5 21V9l7
 ["Grupos de Telegram","Os teus grupos de dicas","M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z","rgba(167,139,250,.2)","#C4B5FD","abrirPerfil('grupos')"],
 ["Modalidades","Desportos em que apostas","M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5l3.7 2.7-1.4 4.3H9.7l-1.4-4.3z","rgba(134,239,172,.16)","#86EFAC","abrirPerfil('mod')"],
 ["Sugestões","Deixa uma ideia ou problema","M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z","rgba(255,184,77,.16)","#FFB84D","sugestoes()"],
+["Novidades","O que mudou na app","M12 8v4l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z","rgba(125,227,244,.18)","#7DE3F4","novidades(true)"],
 ["Terminar sessão","Sair da tua conta","M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9","rgba(255,122,162,.18)","#FF9DBA","sair()"]];
 $("#pdrop").innerHTML=PMENU.map(m=>`<button type="button" class="pi" role="menuitem" onclick="pmenu(false);${m[5]}"><span class="ic" style="background:${m[3]};color:${m[4]}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${m[2]}"/></svg></span><span><b>${m[0]}</b><small>${m[1]}</small></span></button>`).join("");
 function pinfo(){const n0=UN||(((settings.perfil||{}).nome)||"").trim()||(UE?UE.split("@")[0]:"");const nm=n0?n0.charAt(0).toUpperCase()+n0.slice(1):"Conta";
@@ -729,7 +782,7 @@ async function start(){
   const timer=setTimeout(()=>{if(!ready.b||!ready.m)$("#view").innerHTML=`<div class="empty card">Não consegui ligar à base de dados. Recarrega a página.</div>`},10000);
   db.collection("bets").onSnapshot(s=>{bets=s.docs.map(d=>({id:d.id,...d.data()}));ready.b=true;clearTimeout(timer);render()});
   db.collection("movs").onSnapshot(s=>{movs=s.docs.map(d=>({id:d.id,...d.data()}));ready.m=true;render()});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists)settings={vipMeses:{},vipPeriodos:[],...(s.exists?s.data():{})};render();if(!settings.perfil)onboarding()});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists)settings={vipMeses:{},vipPeriodos:[],...(s.exists?s.data():{})};sReady=true;if(!settings.perfil)novMarca();render();if(!settings.perfil)onboarding()});
 }
 (async()=>{
   render();
