@@ -275,7 +275,7 @@ select option:checked,select option:hover{background:#6F5CE0;color:#fff}
 .evo{min-width:0}.evo #evo{position:relative;min-width:0}.evo svg{display:block;max-width:100%;touch-action:pan-y}.evo svg text{fill:var(--mute);font-size:11px;font-family:var(--font);font-variant-numeric:tabular-nums}
 .evo .phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.evo h2{margin:0}
 .evo .tip{position:absolute;top:0;pointer-events:none;background:#14112E;border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;white-space:nowrap;font-size:12px}.evo .tip[hidden]{display:none}.evo .tip b{font-size:15px}
-.periodo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;max-width:420px}.periodo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);min-width:0}.periodo input{width:100%;min-width:0;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--ink);padding:0 10px;font-family:var(--font)}
+.periodo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;max-width:420px}.periodo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);min-width:0}.evo .periodo{margin:0 0 12px}.periodo input{cursor:pointer;width:100%;min-width:0;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--ink);padding:0 10px;font-family:var(--font)}
 .rgrid>section.evo{grid-column:1/-1!important}
 @media (min-width:900px){.rgrid>section.evo{order:3}}
 @media (max-width:480px){.evo .chips{flex-wrap:nowrap;gap:6px;width:100%}.evo .chip{flex:1;justify-content:center;padding:0 4px;font-size:13px}}
@@ -311,7 +311,7 @@ function agg(bs,ms){const a={dep:0,lev:0,apo:0,rec:0,luc:0,gr:0,rd:0,pd:0,emjogo
   a.saldo=a.dep-a.lev-a.apo+a.rec;a.tenho=a.saldo+a.emjogo;a.lpct=a.dep?a.luc/a.dep:0;a.alav=a.dep?(a.tenho+a.lev)/a.dep:0;a.taxa=a.gr+a.rd?a.gr/(a.gr+a.rd):0;return a}
 let MODAL=["Futebol","Outro"];
 function modOf(b){if(b.mod)return b.mod;const n=b.nome||"";if(/Ajuste de saldo/.test(n))return"Ajustes";if(b.tipo==="TEN")return"Ténis";if(b.tipo==="BAS"||/Atlanta Hawks|\bNBA\b/.test(n))return"Basquetebol";if(/\bCS2\b|Dota|League of Legends|Valorant/i.test(n))return"Esports";return"Futebol"}
-let fopen=false,lper="",fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fde="",fate="",evoP="tudo",fsort="data",fmov="TODAS";
+let fopen=false,lper="",fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fde="",fate="",evoP="tudo",ede="",eate="",fsort="data",fmov="TODAS";
 function vMods(){
   const ks=[...MODAL,"Ajustes"].filter(k=>bets.some(b=>modOf(b)===k));
   let h=`<h2 style="font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)">Por modalidade</h2><div class="mgrid">`;
@@ -326,12 +326,23 @@ const sortD=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.id.localeCompare(a.
 const EVO=[["30","30 dias"],["90","3 meses"],["180","6 meses"],["tudo","Tudo"]];
 const dnum=d=>Date.parse(d+"T00:00:00Z")/864e5;
 const diso=n=>new Date(n*864e5).toISOString().slice(0,10);
+const dataOk=v=>!v?"":v>="2000"?v:null;
+function noPeriodo(d,a,b){if(a&&b&&a>b){const x=a;a=b;b=x}return(!a||(!!d&&d>=a))&&(!b||(!!d&&d<=b))}
+function marcaEvo(){document.querySelectorAll('[data-act="evo"]').forEach(c=>c.setAttribute("aria-pressed",String(!ede&&!eate&&evoP===c.dataset.k)))}
+function refreshLista(){
+  const v=$("#view"),t=document.createElement("div");t.innerHTML=vApostas();
+  v.querySelectorAll(":scope>.sumbar,:scope>.list,:scope>.empty").forEach(e=>e.remove());
+  t.querySelectorAll(":scope>.sumbar,:scope>.list,:scope>.empty").forEach(e=>v.appendChild(e));
+  const b=v.querySelector(".fbtn"),n=t.querySelector(".fbtn");if(b&&n)b.textContent=n.textContent}
 function evoData(){
   const dias={};for(const b of bets){const p=prof(b);if(p!=null&&b.date)dias[b.date]=(dias[b.date]||0)+p}
   let ks=Object.keys(dias).sort();if(!ks.length)return[];
-  const fim=Math.max(dnum(today()),dnum(ks[ks.length-1]));
-  let ini=dnum(ks[0])-1;if(evoP!=="tudo")ini=fim-+evoP;
-  ks=ks.filter(k=>dnum(k)>ini);
+  let de=ede,ate=eate;if(de&&ate&&de>ate){const x=de;de=ate;ate=x}
+  const livre=de||ate;
+  const fim=ate?dnum(ate):Math.max(dnum(today()),dnum(ks[ks.length-1]));
+  let ini=de?dnum(de)-1:(!livre&&evoP!=="tudo")?fim-+evoP:dnum(ks[0])-1;
+  ks=ks.filter(k=>dnum(k)>ini&&dnum(k)<=fim);
+  if(!ks.length)return[];
   let ac=0;const pts=[{x:ini,y:0,d:0}];
   for(const k of ks){ac+=dias[k];pts.push({x:dnum(k),y:ac,d:dias[k]})}
   if(pts[pts.length-1].x<fim)pts.push({x:fim,y:ac,d:0});
@@ -371,7 +382,7 @@ function vResumo(){
   <div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.gr}</b>Green</div><div class="rd lnkt" data-act="go" data-res="RD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.rd}</b>Red</div></div>
   <div class="mut">Taxa de acerto ${pct(P.taxa)}</div></section>
   <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>`;
-  h+=`<section class="card evo"><div class="phead"><h2>Evolução do lucro</h2><div class="chips" style="margin:0">`+EVO.map(([k,n])=>`<button class="chip" data-act="evo" data-k="${k}" aria-pressed="${evoP===k}">${n}</button>`).join("")+`</div></div><div id="evo"></div></section>`;
+  h+=`<section class="card evo"><div class="phead"><h2>Evolução do lucro</h2><div class="chips" style="margin:0">`+EVO.map(([k,n])=>`<button class="chip" data-act="evo" data-k="${k}" aria-pressed="${!ede&&!eate&&evoP===k}">${n}</button>`).join("")+`</div></div><div class="periodo"><label>De<input type="date" id="ede" value="${ede}"></label><label>Até<input type="date" id="eate" value="${eate}"></label></div><div id="evo"></div></section>`;
   h+=`<section><h2>Por modalidade · ${isT?"total":esc(mname(per))}</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>Green</th><th>Red</th></tr></thead><tbody>`;
   for(const k of [...MODAL,"Ajustes"]){const bs=pb.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"${isT?"":` data-mes="${per}"`}><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
   h+=`</tbody></table></div></section>`;
@@ -405,10 +416,10 @@ function vipSheet(){open(`<h3>Compra do VIP</h3><div class="two"><div class="f">
 async function saveVip(){const ini=$("#v-ini").value,pr=num($("#v-pr").value);if(!ini||pr==null){toast("Mete a data e o preço");return}const d=new Date(ini+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+30);const fim=d.toISOString().slice(0,10);const ps=[...(settings.vipPeriodos||[]),{inicio:ini,fim,preco:pr}];try{await db.doc("settings/main").set({...settings,vipPeriodos:ps});close();toast("Guardado")}catch(e){toast("Não guardou")}}
 function vApostas(){
   const q=busca.trim().toLowerCase();
-  const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(fmod==="TODAS"||modOf(b)===fmod)&&(fcasa==="TODAS"||b.casa===fcasa)&&(!fmes||ym(b.date)===fmes)&&(!fde||(b.date||"")>=fde)&&(!fate||(b.date&&b.date<=fate))&&(fres==="TODAS"||(fres==="OUT"?!["GR","RD","PD"].includes(b.res):b.res===fres))&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(fsort==="lucro"?(x,y)=>(prof(y)||0)-(prof(x)||0):fsort==="odd"?(x,y)=>(+y.odd||0)-(+x.odd||0):sortD);
+  const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(fmod==="TODAS"||modOf(b)===fmod)&&(fcasa==="TODAS"||b.casa===fcasa)&&(!fmes||ym(b.date)===fmes)&&noPeriodo(b.date,fde,fate)&&(fres==="TODAS"||(fres==="OUT"?!["GR","RD","PD"].includes(b.res):b.res===fres))&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(fsort==="lucro"?(x,y)=>(prof(y)||0)-(prof(x)||0):fsort==="odd"?(x,y)=>(+y.odd||0)-(+x.odd||0):sortD);
   let h=`<input class="search" id="q" placeholder="Procurar aposta ou casa" value="${esc(busca)}"><!--F1--><div class="chips">`+["TODAS",...MODAL].map(k=>`<button class="chip" data-act="fmod" data-k="${k}" aria-pressed="${fmod===k}">${k==="TODAS"?"Todas as modalidades":k}</button>`).join("")+`</div><div class="chips">`+["TODAS",...Object.keys(SEC)].map(k=>`<button class="chip" data-act="filtro" data-k="${k}" aria-pressed="${filtro===k}">${k==="TODAS"?"Todas":SEC[k]}</button>`).join("")+`</div>`;
   const RES=[["TODAS","Todos os resultados"],["GR","Green"],["RD","Red"],["PD","Por decidir"],["OUT","Outras"]];
-  h+=`<div class="periodo"><label>De<input type="date" id="fde" value="${fde}"${fate?` max="${fate}"`:""}></label><label>Até<input type="date" id="fate" value="${fate}"${fde?` min="${fde}"`:""}></label></div>`;
+  h+=`<div class="periodo"><label>De<input type="date" id="fde" value="${fde}"></label><label>Até<input type="date" id="fate" value="${fate}"></label></div>`;
   h+=`<div class="chips">`+RES.map(([k,n])=>`<button class="chip" data-act="fres" data-k="${k}" aria-pressed="${fres===k}">${n}</button>`).join("")+`</div><div class="chips">`+["TODAS",...CASAS].map(k=>`<button class="chip" data-act="fcasa" data-k="${k}" aria-pressed="${fcasa===k}">${k==="TODAS"?"Todas as casas":k}</button>`).join("")+`</div><div class="chips"><select id="fmes" class="chip" aria-label="Mês"><option value="">Todos os meses</option>${months().map(k=>`<option value="${k}"${fmes===k?" selected":""}>${mname(k)}</option>`).join("")}</select>`+[["data","Mais recentes"],["lucro","Maior lucro"],["odd","Maior odd"]].map(([k,n])=>`<button class="chip" data-act="fsort" data-k="${k}" aria-pressed="${fsort===k}">${n}</button>`).join("")+`</div>`;
   const act=filtro!=="TODAS"||fmod!=="TODAS"||fres!=="TODAS"||fcasa!=="TODAS"||fmes||fde||fate||q;
   const S=agg(l,[]);
@@ -573,7 +584,7 @@ document.addEventListener("click",async e=>{
   else if(a==="fmod"){fmod=t.dataset.k;render()}
   else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
   else if(a==="lper"){lper=t.dataset.k;render()}
-  else if(a==="evo"){evoP=t.dataset.k;render()}
+  else if(a==="evo"){evoP=t.dataset.k;ede="";eate="";render()}
   else if(a==="ftog"){fopen=!fopen;render()}
   else if(a==="fres"){fres=t.dataset.k;render()}
   else if(a==="fcasa"||a==="fcasa2"){fcasa=t.dataset.k;render()}
@@ -591,8 +602,9 @@ document.addEventListener("click",async e=>{
   else if(a==="savevip")saveVip();
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
-document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.id==="fde"||e.target.id==="fate"){if(e.target.id==="fde")fde=e.target.value;else fate=e.target.value;if(fde&&fate&&fde>fate){const x=fde;fde=fate;fate=x}fmes="";render();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
+document.addEventListener("click",e=>{const i=e.target.closest('input[type="date"]');if(i&&i.showPicker&&matchMedia("(pointer:fine)").matches){try{i.showPicker()}catch(x){}}});
+addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.id==="fde"||e.target.id==="fate"){const v=dataOk(e.target.value);if(v===null)return;if(e.target.id==="fde")fde=v;else fate=v;fmes="";refreshLista();return}if(e.target.id==="ede"||e.target.id==="eate"){const v=dataOk(e.target.value);if(v===null)return;if(e.target.id==="ede")ede=v;else eate=v;marcaEvo();drawEvo();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>tab==="dinheiro"?movSheet({}):betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
