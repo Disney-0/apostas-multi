@@ -432,6 +432,10 @@ function vResumo(){
   const mk=ym(today()),per=lper||mk,isT=per==="total";
   const pb=isT?bets:bets.filter(b=>ym(b.date)===per),pm=isT?movs:movs.filter(m=>ym(m.date)===per);
   const A=agg(bets,movs),P=agg(pb,pm);
+  /* saldo no fim do período e no início (fim do mês anterior) */
+  const passado=!isT&&per<mk,F=isT?A:agg(bets.filter(b=>ym(b.date)<=per),movs.filter(m=>ym(m.date)<=per));
+  const ini=isT?0:agg(bets.filter(b=>ym(b.date)<per),movs.filter(m=>ym(m.date)<per)).tenho;
+  const base=ini+P.dep,alav=base>0?(F.tenho+P.lev)/base:0;
   const tot=P.gr+P.rd,gw=tot?P.gr/tot*100:0;
   const ms=months();if(!ms.includes(mk))ms.unshift(mk);
   let h=`<div class="rgrid"><section class="card hero"><div class="phead"><h2>Lucro ${isT?"total":esc(mname(per))}</h2><div class="chips" style="margin:0"><button class="chip" data-act="lper" data-k="${mk}" aria-pressed="${per===mk}">Este mês</button><button class="chip" data-act="lper" data-k="total" aria-pressed="${isT}">Total</button><button type="button" class="chip" data-act="meses" aria-haspopup="dialog" aria-pressed="${!isT&&per!==mk}">${!isT&&per!==mk?mname(per):"Outro mês…"} ▾</button></div></div>
@@ -439,7 +443,7 @@ function vResumo(){
   <div class="share" aria-label="Ganhas e perdidas">${tot?`<i style="width:${gw}%;background:var(--gfill)"></i><i style="width:${100-gw}%;background:var(--rfill)"></i>`:""}</div>
   <div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.gr}</b>Green</div><div class="rd lnkt" data-act="go" data-res="RD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.rd}</b>Red</div></div>
   <div class="mut">Taxa de acerto ${pct(P.taxa)}</div></section>
-  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>`;
+  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(P.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(P.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>${passado?"Tinha no fim do mês":"Quanto tenho"}</span><b>${eur(F.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${alav.toFixed(2).replace(".",",")}x</b></div></section>`;
   h+=`<section class="card evo"><div class="phead"><h2>Evolução do lucro</h2><div class="chips" style="margin:0">`+EVO.map(([k,n])=>`<button class="chip" data-act="evo" data-k="${k}" aria-pressed="${!ede&&!eate&&evoP===k}">${n}</button>`).join("")+`</div></div><div class="perlinha">${perBtn("evo",ede,eate)}</div><div id="evo"></div></section>`;
   h+=`<section><h2>Por modalidade · ${isT?"total":esc(mname(per))}</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>Green</th><th>Red</th></tr></thead><tbody>`;
   for(const k of [...MODAL,"Ajustes"]){const bs=pb.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"${isT?"":` data-mes="${per}"`}><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
@@ -644,7 +648,7 @@ document.addEventListener("click",async e=>{
   else if(a==="close")close();
   else if(a==="savebet")saveBet(id);
   else if(a==="fmod"){fmod=t.dataset.k;render()}
-  else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
+  else if(a==="casas"){const mk=ym(today()),per=lper||mk,old=per!=="total"&&per<mk,ate=x=>!old||ym(x.date)<=per,A=agg(bets.filter(ate),movs.filter(ate));open(`<h3>${old?"Saldo por casa no fim de "+mname(per):"Quanto tenho em cada casa"}</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c&&ate(b)),movs.filter(m=>m.casa===c&&ate(m)));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
   else if(a==="lper"){lper=t.dataset.k;render()}
   else if(a==="meses")mesesSheet();
   else if(a==="mes-ver"){lper=t.dataset.k;close();render()}
