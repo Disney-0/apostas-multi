@@ -294,6 +294,10 @@ select option:checked,select option:hover{background:#6F5CE0;color:#fff}
 .calg u{position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:9px;background:currentColor;opacity:.7}
 .sheet .btn:disabled{opacity:.4}
 .novs{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.novs>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--well);border:1px solid var(--line)}.novs span{color:var(--mute);font-size:14px}
+.mlist{display:flex;flex-direction:column;gap:8px;margin:12px 0 14px;max-height:55vh;overflow:auto}
+.mlist button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:var(--well);color:var(--ink);font:500 15px var(--font);cursor:pointer;text-align:left}
+.mlist button[aria-pressed=true]{border-color:#A78BFA;box-shadow:0 0 0 1px #A78BFA}
+.mlist span{display:flex;flex-direction:column}.mlist small{color:var(--mute);font-size:12px}.mlist em{font-style:normal;font-weight:700}
 </style>
 <div class="wrap">
 <header>
@@ -418,13 +422,17 @@ function drawEvo(){
   svg.addEventListener("pointermove",move);svg.addEventListener("pointerdown",move);svg.addEventListener("pointerleave",out)}
 let evoW=innerWidth;addEventListener("resize",()=>{if(innerWidth!==evoW){evoW=innerWidth;drawEvo()}});
 
+function mesesSheet(){
+  const mk=ym(today()),sel=lper||mk,ms=months();
+  open(`<h3>Escolher mês</h3><div class="mlist">${ms.map(k=>{const bs=bets.filter(b=>ym(b.date)===k),p=agg(bs,[]).luc;return`<button type="button" data-act="mes-ver" data-k="${k}" aria-pressed="${sel===k}"><span><b>${mname(k)}</b><small>${bs.length} aposta${bs.length===1?"":"s"}</small></span><em class="${cls(p)}">${eurS(p)}</em></button>`}).join("")}</div><div class="actions"><button class="btn" data-act="close">Cancelar</button></div>`)}
+
 function vResumo(){
   const mk=ym(today()),per=lper||mk,isT=per==="total";
   const pb=isT?bets:bets.filter(b=>ym(b.date)===per),pm=isT?movs:movs.filter(m=>ym(m.date)===per);
   const A=agg(bets,movs),P=agg(pb,pm);
   const tot=P.gr+P.rd,gw=tot?P.gr/tot*100:0;
   const ms=months();if(!ms.includes(mk))ms.unshift(mk);
-  let h=`<div class="rgrid"><section class="card hero"><div class="phead"><h2>Lucro ${isT?"total":esc(mname(per))}</h2><div class="chips" style="margin:0"><button class="chip" data-act="lper" data-k="${mk}" aria-pressed="${per===mk}">Este mês</button><button class="chip" data-act="lper" data-k="total" aria-pressed="${isT}">Total</button><select id="lper" class="chip" aria-label="Outro mês"><option value="">Outro mês…</option>${ms.filter(k=>k!==mk).map(k=>`<option value="${k}"${per===k?" selected":""}>${mname(k)}</option>`).join("")}</select></div></div>
+  let h=`<div class="rgrid"><section class="card hero"><div class="phead"><h2>Lucro ${isT?"total":esc(mname(per))}</h2><div class="chips" style="margin:0"><button class="chip" data-act="lper" data-k="${mk}" aria-pressed="${per===mk}">Este mês</button><button class="chip" data-act="lper" data-k="total" aria-pressed="${isT}">Total</button><button type="button" class="chip" data-act="meses" aria-haspopup="dialog" aria-pressed="${!isT&&per!==mk}">${!isT&&per!==mk?mname(per):"Outro mês…"} ▾</button></div></div>
   <div><div class="big ${cls(P.luc)}">${eurS(P.luc)}</div><div class="mut">${isT?pct(A.lpct)+" do depositado · ":""}<span class="lnk" data-act="go" data-res="PD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0">${P.pd} por decidir</span></div></div>
   <div class="share" aria-label="Ganhas e perdidas">${tot?`<i style="width:${gw}%;background:var(--gfill)"></i><i style="width:${100-gw}%;background:var(--rfill)"></i>`:""}</div>
   <div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.gr}</b>Green</div><div class="rd lnkt" data-act="go" data-res="RD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.rd}</b>Red</div></div>
@@ -636,6 +644,8 @@ document.addEventListener("click",async e=>{
   else if(a==="fmod"){fmod=t.dataset.k;render()}
   else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
   else if(a==="lper"){lper=t.dataset.k;render()}
+  else if(a==="meses")mesesSheet();
+  else if(a==="mes-ver"){lper=t.dataset.k;close();render()}
   else if(a==="cal")calAbre(t.dataset.k);
   else if(a==="cal-x"){if(t.dataset.k==="evo"){ede="";eate=""}else{fde="";fate=""}render()}
   else if(a==="cal-nav")calMes(+t.dataset.k);
@@ -661,7 +671,7 @@ document.addEventListener("click",async e=>{
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.classList.contains("rv-res")){e.target.closest(".rv").querySelector(".rv-cashf").style.display=e.target.value==="Cashout"?"flex":"none";return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
+document.addEventListener("change",e=>{if(e.target.id==="fmes"){fmes=e.target.value;if(fmes){fde="";fate=""}render();return}if(e.target.classList.contains("rv-res")){e.target.closest(".rv").querySelector(".rv-cashf").style.display=e.target.value==="Cashout"?"flex":"none";return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo"){$("#liv").style.display=lv(e.target.value)?"grid":"none";const g=gc(e.target.value)||{};$("#fl-live").style.display=g.livepre?"":"none";$("#fl-grupo").style.display=g.vip?"":"none"};if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>tab==="dinheiro"?movSheet({}):betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
